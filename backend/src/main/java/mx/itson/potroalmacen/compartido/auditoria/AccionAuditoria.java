@@ -6,5 +6,6 @@ public enum AccionAuditoria {
     EDITAR,
     DESACTIVAR,
     CANCELAR,
-    ENTREGAR
+    ENTREGAR,
+    DEVOLVER
 }
