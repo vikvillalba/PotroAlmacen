@@ -21,12 +21,7 @@ public final class Equipo {
     private final EstadoEquipo estado;
 
     private Equipo(
-            Long id,
-            String numeroActivo,
-            String nombre,
-            Categoria categoria,
-            Campus campus,
-            EstadoEquipo estado) {
+            Long id, String numeroActivo, String nombre, Categoria categoria, Campus campus, EstadoEquipo estado) {
         this.id = id;
         this.numeroActivo = requerirTexto(numeroActivo, "número de activo", NUMERO_ACTIVO_MAXIMO);
         this.nombre = requerirTexto(nombre, "nombre", NOMBRE_MAXIMO);
@@ -42,12 +37,7 @@ public final class Equipo {
 
     /** Rearma un equipo ya guardado (lo usa el adaptador de persistencia). */
     public static Equipo reconstruir(
-            Long id,
-            String numeroActivo,
-            String nombre,
-            Categoria categoria,
-            Campus campus,
-            EstadoEquipo estado) {
+            Long id, String numeroActivo, String nombre, Categoria categoria, Campus campus, EstadoEquipo estado) {
         return new Equipo(requerir(id, "id"), numeroActivo, nombre, categoria, campus, estado);
     }
 

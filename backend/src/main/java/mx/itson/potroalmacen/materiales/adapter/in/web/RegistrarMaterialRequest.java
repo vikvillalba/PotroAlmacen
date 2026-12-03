@@ -4,6 +4,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
@@ -38,7 +39,9 @@ record RegistrarMaterialRequest(
         @NotNull @PositiveOrZero Integer existenciaInicial,
         @NotNull @PositiveOrZero Integer stockMinimo,
         @PositiveOrZero Integer stockMaximo,
-        @Size(max = Material.USO_PRECAUCIONES_MAXIMO) String usoPrecauciones) {
+        @Size(max = Material.USO_PRECAUCIONES_MAXIMO) String usoPrecauciones,
+        @NotNull @Positive Integer limiteEntregaPorEmpleado,
+        @NotNull @Positive Integer periodoLimiteDias) {
 
     RegistrarMaterialCommand aComando() {
         return new RegistrarMaterialCommand(
@@ -53,6 +56,8 @@ record RegistrarMaterialRequest(
                 existenciaInicial,
                 stockMinimo,
                 stockMaximo,
-                usoPrecauciones);
+                usoPrecauciones,
+                limiteEntregaPorEmpleado,
+                periodoLimiteDias);
     }
 }

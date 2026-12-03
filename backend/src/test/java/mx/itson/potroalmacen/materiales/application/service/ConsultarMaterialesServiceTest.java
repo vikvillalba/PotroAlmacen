@@ -83,8 +83,11 @@ class ConsultarMaterialesServiceTest {
                 campus,
                 BigDecimal.ONE,
                 0,
+                0,
                 null,
-                null));
+                null,
+                5,
+                30));
     }
 
     private static List<String> codigos(List<Material> materiales) {

@@ -96,7 +96,9 @@ class DescontarExistenciasServiceTest {
                 cantidadInicial,
                 0,
                 null,
-                null));
+                null,
+                5,
+                30));
     }
 
     private int existencia(String codigo) {

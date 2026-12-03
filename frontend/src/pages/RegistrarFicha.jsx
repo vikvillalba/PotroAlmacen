@@ -20,6 +20,8 @@ const VALORES_INICIALES = {
     stockMinimo: '',
     stockMaximo: '',
     usoPrecauciones: '',
+    limiteEntregaPorEmpleado: '',
+    periodoLimiteDias: '',
 }
 
 const aNumero = (texto) => (texto === '' ? null : Number(texto))
@@ -44,7 +46,7 @@ const soloDecimal = (texto) => {
     return `${partes[0]}.${partes.slice(1).join('')}`
 }
 
-const CAMPOS_NUMERICOS = ['stockMinimo', 'stockMaximo', 'existenciaInicial']
+const CAMPOS_NUMERICOS = ['stockMinimo', 'stockMaximo', 'existenciaInicial', 'limiteEntregaPorEmpleado', 'periodoLimiteDias']
 
 const DEPENDIENTES = {
     stockMinimo: ['stockMinimo', 'stockMaximo', 'existenciaInicial'],
@@ -53,6 +55,8 @@ const DEPENDIENTES = {
     usoPrecauciones: ['usoPrecauciones'],
     contenidoPresentacion: ['contenidoPresentacion'],
     precioUnitario: ['precioUnitario'],
+    limiteEntregaPorEmpleado: ['limiteEntregaPorEmpleado'],
+    periodoLimiteDias: ['periodoLimiteDias'],
 }
 
 function validar(v) {
@@ -103,6 +107,15 @@ function validar(v) {
                 e.existenciaInicial = `La existencia inicial no puede superar el stock máximo (${textoMax}).`
             }
         }
+    }
+
+    for (const [campo, etiqueta] of [
+        ['limiteEntregaPorEmpleado', 'El límite de entrega por empleado'],
+        ['periodoLimiteDias', 'El periodo del límite'],
+    ]) {
+        const texto = String(v[campo]).trim()
+        if (texto === '') e[campo] = `${etiqueta} es obligatorio.`
+        else if (!esEntero(texto) || Number(texto) <= 0) e[campo] = `${etiqueta} debe ser un número entero mayor a 0.`
     }
 
     if (v.usoPrecauciones.trim().length > MAX_USO) e.usoPrecauciones = `Máximo ${MAX_USO} caracteres.`
@@ -250,6 +263,8 @@ export default function RegistrarFicha() {
                 stockMinimo: aNumero(valores.stockMinimo),
                 stockMaximo: aNumero(valores.stockMaximo),
                 usoPrecauciones: valores.usoPrecauciones.trim() || null,
+                limiteEntregaPorEmpleado: aNumero(valores.limiteEntregaPorEmpleado),
+                periodoLimiteDias: aNumero(valores.periodoLimiteDias),
             })
 
             if (areasAsignadas.length > 0) {
@@ -258,7 +273,6 @@ export default function RegistrarFicha() {
                         areasAsignadas.map((area) =>
                             asignarMaterialArea(area.id, {
                                 codigoMaterial: codigoLimpio,
-                                nombreMaterial: nombreLimpio,
                                 cantidad: area.cantidad,
                             }),
                         ),
@@ -390,6 +404,15 @@ export default function RegistrarFicha() {
                         <Campo nombre="existenciaInicial" etiqueta="Existencia inicial" error={errores.existenciaInicial} ayuda={esEntero(valores.stockMaximo) ? `Máximo permitido: ${valores.stockMaximo}` : undefined}>
                             {(d) => <input {...propsCampo('existenciaInicial')} aria-describedby={d} type="text" inputMode="numeric" autoComplete="off" placeholder="0" />}
                         </Campo>
+
+                        <div className="row2">
+                            <Campo nombre="limiteEntregaPorEmpleado" etiqueta="Límite de entrega por empleado" error={errores.limiteEntregaPorEmpleado} ayuda="Cantidad máxima que un empleado puede recibir en el periodo">
+                                {(d) => <input {...propsCampo('limiteEntregaPorEmpleado')} aria-describedby={d} type="text" inputMode="numeric" autoComplete="off" placeholder="Ej. 4" />}
+                            </Campo>
+                            <Campo nombre="periodoLimiteDias" etiqueta="Periodo del límite (días)" error={errores.periodoLimiteDias} ayuda="Días hacia atrás en los que se suman sus entregas">
+                                {(d) => <input {...propsCampo('periodoLimiteDias')} aria-describedby={d} type="text" inputMode="numeric" autoComplete="off" placeholder="Ej. 7" />}
+                            </Campo>
+                        </div>
 
                         <Campo nombre="usoPrecauciones" etiqueta="Uso y precauciones (opcional)" error={errores.usoPrecauciones} ayuda={`${valores.usoPrecauciones.length}/${MAX_USO}`}>
                             {(d) => <textarea {...propsCampo('usoPrecauciones')} aria-describedby={d} rows={3} maxLength={MAX_USO} placeholder="Indica cómo se usa el producto y las precauciones a tomar" />}

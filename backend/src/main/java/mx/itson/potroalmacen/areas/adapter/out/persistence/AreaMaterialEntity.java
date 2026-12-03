@@ -13,7 +13,9 @@ import jakarta.persistence.Table;
 /**
  * Tabla {@code are_area_material}: material permitido para un área.
  *
- * <p>El material es del módulo Materiales; solo se guarda su código y nombre, sin FK hacia {@code mat_material}.
+ * <p>El material es del módulo Materiales: solo se guarda su código, que en la base de datos es FK hacia
+ * {@code mat_material.codigo}. No hay relación JPA hacia la entidad de Materiales para no acoplar los módulos; el
+ * nombre se consulta a Materiales por su puerto de entrada.
  */
 @Entity
 @Table(name = "are_area_material")
@@ -29,9 +31,6 @@ public class AreaMaterialEntity {
 
     @Column(name = "codigo_material", nullable = false, length = 50)
     private String codigoMaterial;
-
-    @Column(name = "nombre_material", length = 500)
-    private String nombreMaterial;
 
     @Column(nullable = false)
     private int cantidad = 1;
@@ -58,14 +57,6 @@ public class AreaMaterialEntity {
 
     public void setCodigoMaterial(String codigoMaterial) {
         this.codigoMaterial = codigoMaterial;
-    }
-
-    public String getNombreMaterial() {
-        return nombreMaterial;
-    }
-
-    public void setNombreMaterial(String nombreMaterial) {
-        this.nombreMaterial = nombreMaterial;
     }
 
     /** Cantidad máxima del material que se puede entregar al área en una solicitud. */

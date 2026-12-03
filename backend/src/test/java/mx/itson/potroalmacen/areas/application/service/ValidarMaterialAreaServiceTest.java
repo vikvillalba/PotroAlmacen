@@ -10,6 +10,7 @@ import java.util.Optional;
 import mx.itson.potroalmacen.areas.application.port.in.MaterialPermitidoResumen;
 import mx.itson.potroalmacen.areas.application.port.in.SolicitudMaterialArea;
 import mx.itson.potroalmacen.areas.application.port.out.AreaRepositoryPort;
+import mx.itson.potroalmacen.areas.application.port.out.CatalogoMaterialesPort;
 import mx.itson.potroalmacen.areas.domain.Area;
 import mx.itson.potroalmacen.areas.domain.Espacio;
 import mx.itson.potroalmacen.areas.domain.FrecuenciaLimpieza;
@@ -37,14 +38,24 @@ class ValidarMaterialAreaServiceTest {
                 TipoArea.values()[0],
                 new BigDecimal("120.50"),
                 List.of(new Espacio("Aula 101", null, FrecuenciaLimpieza.values()[0])),
-                List.of(new MaterialRef("MAT-001", "Escoba", 10), new MaterialRef("MAT-002", "Jabón", 5))));
-        service = new ValidarMaterialAreaService(areas);
+                List.of(new MaterialRef("MAT-001", 10), new MaterialRef("MAT-002", 5))));
+        Map<String, String> nombres = Map.of("MAT-001", "Escoba", "MAT-002", "Jabón");
+        CatalogoMaterialesPort catalogo = codigos -> codigos.stream()
+                .map(codigo -> new CatalogoMaterialesPort.MaterialCatalogado(codigo, nombres.get(codigo)))
+                .toList();
+        service = new ValidarMaterialAreaService(areas, catalogo);
     }
 
     @Test
     @DisplayName("Pasa cuando el material está catalogado y la cantidad no supera lo asignado")
     void validar_materialPermitidoYCantidadValida_exitoso() {
         assertDoesNotThrow(() -> service.validar(new SolicitudMaterialArea(ID_AREA, "MAT-001", 4)));
+    }
+
+    @Test
+    @DisplayName("El código se compara sin distinguir mayúsculas, como en el catálogo de Materiales")
+    void validar_codigoEnMinusculas_exitoso() {
+        assertDoesNotThrow(() -> service.validar(new SolicitudMaterialArea(ID_AREA, "mat-001", 4)));
     }
 
     @Test

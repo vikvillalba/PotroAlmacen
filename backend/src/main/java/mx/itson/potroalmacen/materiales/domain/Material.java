@@ -71,66 +71,9 @@ public final class Material {
         this.periodoLimiteDias = periodoLimiteDias;
     }
 
-    public static Material crear(
-            CodigoMaterial codigo,
-            String nombre,
-            Categoria categoria,
-            UnidadMedida unidadMedida,
-            Presentacion presentacion,
-            String contenidoPresentacion,
-            Campus campus,
-            BigDecimal precioUnitario,
-            int stockMinimo,
-            Integer stockMaximo,
-            String usoPrecauciones) {
-        return crear(
-                codigo,
-                nombre,
-                categoria,
-                unidadMedida,
-                presentacion,
-                contenidoPresentacion,
-                campus,
-                precioUnitario,
-                0,
-                stockMinimo,
-                stockMaximo,
-                usoPrecauciones);
-    }
-
-    public static Material crear(
-            CodigoMaterial codigo,
-            String nombre,
-            Categoria categoria,
-            UnidadMedida unidadMedida,
-            Presentacion presentacion,
-            String contenidoPresentacion,
-            Campus campus,
-            BigDecimal precioUnitario,
-            int cantidadInicial,
-            int stockMinimo,
-            Integer stockMaximo,
-            String usoPrecauciones) {
-        return crear(
-                codigo,
-                nombre,
-                categoria,
-                unidadMedida,
-                presentacion,
-                contenidoPresentacion,
-                campus,
-                precioUnitario,
-                cantidadInicial,
-                stockMinimo,
-                stockMaximo,
-                usoPrecauciones,
-                null,
-                null);
-    }
-
     /**
-     * Crea un material con su límite de entrega por empleado. El límite y su periodo se indican juntos; si ambos son
-     * {@code null}, el material no tiene límite.
+     * Crea un material con su existencia inicial y su límite de entrega por empleado. El límite y su periodo son
+     * obligatorios y mayores a cero.
      */
     public static Material crear(
             CodigoMaterial codigo,
@@ -168,39 +111,6 @@ public final class Material {
                 usoPrecauciones,
                 limiteEntregaPorEmpleado,
                 periodoLimiteDias);
-    }
-
-    /** Reconstruye un material ya persistido, sin límite de entrega. */
-    public static Material reconstruir(
-            Integer id,
-            CodigoMaterial codigo,
-            String nombre,
-            Categoria categoria,
-            UnidadMedida unidadMedida,
-            Presentacion presentacion,
-            String contenidoPresentacion,
-            Campus campus,
-            BigDecimal precioUnitario,
-            int cantidad,
-            int stockMinimo,
-            Integer stockMaximo,
-            String usoPrecauciones) {
-        return reconstruir(
-                id,
-                codigo,
-                nombre,
-                categoria,
-                unidadMedida,
-                presentacion,
-                contenidoPresentacion,
-                campus,
-                precioUnitario,
-                cantidad,
-                stockMinimo,
-                stockMaximo,
-                usoPrecauciones,
-                null,
-                null);
     }
 
     /** Reconstruye un material ya persistido. Lo usa el adaptador de persistencia. */
@@ -291,8 +201,7 @@ public final class Material {
     // límite de entrega
 
     /**
-     * Define cuánto de este material puede recibir un empleado dentro de un periodo. Se indican juntos: pasar los dos
-     * en {@code null} quita el límite.
+     * Define cuánto de este material puede recibir un empleado dentro de un periodo. Los dos valores son obligatorios.
      *
      * @param limitePorEmpleado cantidad máxima por empleado; mayor a cero.
      * @param periodoDias días hacia atrás en los que se suman las entregas del empleado; mayor a cero.
@@ -301,10 +210,6 @@ public final class Material {
         validarLimiteEntrega(limitePorEmpleado, periodoDias);
         this.limiteEntregaPorEmpleado = limitePorEmpleado;
         this.periodoLimiteDias = periodoDias;
-    }
-
-    public boolean tieneLimiteEntrega() {
-        return limiteEntregaPorEmpleado != null;
     }
 
     // existencia
@@ -403,11 +308,11 @@ public final class Material {
     }
 
     private static void validarLimiteEntrega(Integer limitePorEmpleado, Integer periodoDias) {
-        if (limitePorEmpleado == null && periodoDias == null) {
-            return;
+        if (limitePorEmpleado == null) {
+            throw new MaterialInvalidoException("El campo límite de entrega por empleado es obligatorio");
         }
-        if (limitePorEmpleado == null || periodoDias == null) {
-            throw new MaterialInvalidoException("El límite de entrega y su periodo deben indicarse juntos");
+        if (periodoDias == null) {
+            throw new MaterialInvalidoException("El campo periodo del límite de entrega es obligatorio");
         }
         if (limitePorEmpleado <= 0) {
             throw new MaterialInvalidoException("El límite de entrega por empleado debe ser mayor a cero");
@@ -474,12 +379,12 @@ public final class Material {
         return usoPrecauciones;
     }
 
-    /** Cantidad máxima que un empleado puede recibir dentro del periodo; {@code null} si no hay límite. */
+    /** Cantidad máxima que un empleado puede recibir dentro del periodo. */
     public Integer getLimiteEntregaPorEmpleado() {
         return limiteEntregaPorEmpleado;
     }
 
-    /** Días hacia atrás en los que se suman las entregas del empleado; {@code null} si no hay límite. */
+    /** Días hacia atrás en los que se suman las entregas del empleado. */
     public Integer getPeriodoLimiteDias() {
         return periodoLimiteDias;
     }

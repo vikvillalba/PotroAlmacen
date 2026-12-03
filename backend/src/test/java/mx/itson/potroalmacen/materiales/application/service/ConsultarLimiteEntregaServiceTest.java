@@ -28,7 +28,6 @@ class ConsultarLimiteEntregaServiceTest {
         service = new ConsultarLimiteEntregaService(repository);
 
         guardarMaterial("MAT-CON-LIMITE", "Cloro Industrial 1L", 5, 30);
-        guardarMaterial("MAT-SIN-LIMITE", "Franela de microfibra", null, null);
     }
 
     @Test
@@ -62,11 +61,14 @@ class ConsultarLimiteEntregaServiceTest {
     }
 
     @Test
-    @DisplayName("Retorna vacío cuando el material existe pero no tiene límite de entrega configurado")
-    void consultarLimiteEntrega_materialSinLimite_retornaVacio() {
-        Optional<LimiteEntrega> resultado = service.consultarLimiteEntrega("MAT-SIN-LIMITE");
-
-        assertTrue(resultado.isEmpty());
+    @DisplayName("Un material sin límite de entrega no se puede crear: el límite es obligatorio")
+    void crearMaterial_sinLimite_lanzaExcepcion() {
+        assertThrows(
+                MaterialInvalidoException.class,
+                () -> guardarMaterial("MAT-SIN-LIMITE", "Franela de microfibra", null, 30));
+        assertThrows(
+                MaterialInvalidoException.class,
+                () -> guardarMaterial("MAT-SIN-PERIODO", "Franela de microfibra", 5, null));
     }
 
     @Test

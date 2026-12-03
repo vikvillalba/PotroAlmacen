@@ -24,8 +24,8 @@ import mx.itson.potroalmacen.areas.domain.TipoArea;
  * Tabla {@code are_area}: un área (edificio, laboratorio, etc.) con sus espacios y los materiales permitidos.
  *
  * <p>Los espacios y los materiales permitidos son del mismo módulo, así que se relacionan directamente con
- * {@link EspacioEntity} y {@link AreaMaterialEntity}. Los materiales son del módulo Materiales y solo se guarda su
- * código y nombre, sin FK ni relación JPA hacia {@code mat_material}.
+ * {@link EspacioEntity} y {@link AreaMaterialEntity}. Los materiales son del módulo Materiales: solo se guarda su
+ * código (FK en la base de datos hacia {@code mat_material.codigo}), sin relación JPA hacia la entidad de Materiales.
  */
 @Entity
 @Table(name = "are_area")

@@ -38,7 +38,9 @@ class RegistrarSalidaMaterialServiceTest {
                 10,
                 0,
                 null,
-                null));
+                null,
+                5,
+                30));
     }
 
     @Test

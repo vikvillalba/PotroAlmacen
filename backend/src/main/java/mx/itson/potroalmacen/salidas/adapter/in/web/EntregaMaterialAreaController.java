@@ -4,8 +4,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.Objects;
-import mx.itson.potroalmacen.areas.application.port.in.SolicitudMaterialArea;
-import mx.itson.potroalmacen.areas.application.port.in.ValidarMaterialAreaUseCase;
 import mx.itson.potroalmacen.salidas.application.port.in.SolicitarEntregaUseCase;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,18 +13,20 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** HTTP API para solicitar la entrega de materiales destinada a un área. */
+/**
+ * HTTP API para solicitar la entrega de materiales destinada a un área.
+ *
+ * <p>Las validaciones del área (pertenencia del solicitante, materiales catalogados y cantidades) las hace el caso de
+ * uso dentro de su transacción.
+ */
 @RestController
 @RequestMapping("/api/salidas/areas/{idArea}/entregas")
 @Tag(name = "Salidas", description = "Registro de entregas de material para áreas")
 class EntregaMaterialAreaController {
 
-    private final ValidarMaterialAreaUseCase validarMaterialArea;
     private final SolicitarEntregaUseCase solicitarEntrega;
 
-    EntregaMaterialAreaController(
-            ValidarMaterialAreaUseCase validarMaterialArea, SolicitarEntregaUseCase solicitarEntrega) {
-        this.validarMaterialArea = Objects.requireNonNull(validarMaterialArea);
+    EntregaMaterialAreaController(SolicitarEntregaUseCase solicitarEntrega) {
         this.solicitarEntrega = Objects.requireNonNull(solicitarEntrega);
     }
 
@@ -34,11 +34,7 @@ class EntregaMaterialAreaController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Solicita la entrega de materiales para un área")
     BoletaResponse solicitarEntrega(
-            @PathVariable Integer idArea, @Valid @RequestBody SolicitarEntregaRequest solicitud) {
-        solicitud
-                .materiales()
-                .forEach(material -> validarMaterialArea.validar(
-                        new SolicitudMaterialArea(idArea, material.codigoMaterial(), material.cantidadAEntregar())));
-        return BoletaResponse.fromDomain(solicitarEntrega.solicitar(solicitud.toCommand()));
+            @PathVariable Integer idArea, @Valid @RequestBody EntregaMaterialAreaRequest solicitud) {
+        return BoletaResponse.fromDomain(solicitarEntrega.solicitar(solicitud.toCommand(idArea)));
     }
 }

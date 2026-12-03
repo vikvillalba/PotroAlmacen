@@ -9,9 +9,11 @@ import java.util.List;
 import mx.itson.potroalmacen.salidas.application.port.in.SolicitudEntregaCommand;
 import mx.itson.potroalmacen.salidas.application.port.in.SolicitudEntregaCommand.MaterialSolicitado;
 
+/** Cuerpo de {@code POST /api/salidas/boletas}: una entrega de materiales para un área del solicitante. */
 public record SolicitarEntregaRequest(
         @NotNull Integer idSolicitante,
         @NotNull Integer idEntregador,
+        @NotNull Integer idArea,
         @NotEmpty List<@Valid MaterialSolicitadoRequest> materiales) {
 
     public record MaterialSolicitadoRequest(
@@ -27,6 +29,6 @@ public record SolicitarEntregaRequest(
         List<MaterialSolicitado> lineas = materiales == null
                 ? List.of()
                 : materiales.stream().map(MaterialSolicitadoRequest::toCommand).toList();
-        return new SolicitudEntregaCommand(idSolicitante, idEntregador, lineas);
+        return new SolicitudEntregaCommand(idSolicitante, idEntregador, idArea, lineas);
     }
 }

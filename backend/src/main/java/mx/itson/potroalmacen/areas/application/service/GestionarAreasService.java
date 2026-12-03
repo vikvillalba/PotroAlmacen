@@ -6,6 +6,7 @@ import mx.itson.potroalmacen.areas.application.port.in.AsignarMaterialAreaComman
 import mx.itson.potroalmacen.areas.application.port.in.AsignarMaterialAreaUseCase;
 import mx.itson.potroalmacen.areas.application.port.in.ConsultarAreasUseCase;
 import mx.itson.potroalmacen.areas.application.port.out.AreaRepositoryPort;
+import mx.itson.potroalmacen.areas.application.port.out.CatalogoMaterialesPort;
 import mx.itson.potroalmacen.areas.domain.Area;
 import mx.itson.potroalmacen.areas.domain.MaterialRef;
 import mx.itson.potroalmacen.areas.domain.exceptions.AreaNoEncontradaException;
@@ -16,9 +17,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class GestionarAreasService implements ConsultarAreasUseCase, AsignarMaterialAreaUseCase {
 
     private final AreaRepositoryPort areaRepository;
+    private final CatalogoMaterialesPort catalogoMateriales;
 
-    public GestionarAreasService(AreaRepositoryPort areaRepository) {
-        this.areaRepository = Objects.requireNonNull(areaRepository);
+    public GestionarAreasService(AreaRepositoryPort areaRepository, CatalogoMaterialesPort catalogoMateriales) {
+        this.areaRepository = Objects.requireNonNull(areaRepository, "areaRepository es obligatorio");
+        this.catalogoMateriales = Objects.requireNonNull(catalogoMateriales, "catalogoMateriales es obligatorio");
     }
 
     @Override
@@ -35,7 +38,15 @@ public class GestionarAreasService implements ConsultarAreasUseCase, AsignarMate
                 .buscarPorId(comando.idArea())
                 .orElseThrow(() -> new AreaNoEncontradaException(comando.idArea()));
 
-        area.agregarMaterial(new MaterialRef(comando.codigoMaterial(), comando.nombreMaterial(), comando.cantidad()));
+        if (comando.codigoMaterial() == null || comando.codigoMaterial().isBlank()) {
+            throw new IllegalArgumentException("El código del material es obligatorio.");
+        }
+        // Verifica que el material exista y usa su código tal como lo guarda Materiales (la FK lo exige).
+        String codigo = catalogoMateriales
+                .buscarPorCodigos(List.of(comando.codigoMaterial().trim()))
+                .get(0)
+                .codigo();
+        area.agregarMaterial(new MaterialRef(codigo, comando.cantidad()));
 
         return areaRepository.guardar(area);
     }

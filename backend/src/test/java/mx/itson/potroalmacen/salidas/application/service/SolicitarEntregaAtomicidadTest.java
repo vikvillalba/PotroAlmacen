@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import java.math.BigDecimal;
 import java.util.List;
 import mx.itson.potroalmacen.TestcontainersConfiguration;
+import mx.itson.potroalmacen.areas.domain.exceptions.MaterialNoPermitidoEnAreaException;
 import mx.itson.potroalmacen.materiales.adapter.out.persistence.MaterialEntity;
 import mx.itson.potroalmacen.materiales.adapter.out.persistence.SpringDataMaterialRepository;
 import mx.itson.potroalmacen.materiales.domain.Campus;
@@ -18,6 +19,7 @@ import mx.itson.potroalmacen.salidas.application.port.in.SolicitarEntregaUseCase
 import mx.itson.potroalmacen.salidas.application.port.in.SolicitudEntregaCommand;
 import mx.itson.potroalmacen.salidas.application.port.in.SolicitudEntregaCommand.MaterialSolicitado;
 import mx.itson.potroalmacen.salidas.domain.exceptions.EmpleadoInactivoException;
+import mx.itson.potroalmacen.salidas.domain.exceptions.EmpleadoNoPerteneceAreaException;
 import mx.itson.potroalmacen.salidas.domain.exceptions.LimiteEntregaExcedidoException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -40,6 +42,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class SolicitarEntregaAtomicidadTest {
 
+    /** Área de María López (1) y José Ramírez (2) según los datos mock de Personal. */
+    private static final String AREA_SOLICITANTE = "Edificio Académico A";
+
+    private static final int SIN_LIMITE_PRACTICO = 1000;
+
+    private Integer idArea;
+
     @Autowired
     private SolicitarEntregaUseCase solicitarEntregaUseCase;
 
@@ -57,6 +66,8 @@ class SolicitarEntregaAtomicidadTest {
         jdbcTemplate.execute("DELETE FROM sal_boleta_detalle");
         jdbcTemplate.execute("DELETE FROM sal_boleta");
         jdbcTemplate.execute("DELETE FROM mat_material WHERE codigo LIKE 'ATOM-%'");
+        idArea = jdbcTemplate.queryForObject(
+                "SELECT id FROM are_area WHERE nombre_area = ?", Integer.class, AREA_SOLICITANTE);
     }
 
     @Test
@@ -71,6 +82,7 @@ class SolicitarEntregaAtomicidadTest {
         var comando = new SolicitudEntregaCommand(
                 1, // María López (activa)
                 2, // José Ramírez (activo)
+                idArea, // Edificio Académico A, área de María López
                 List.of(new MaterialSolicitado("ATOM-001", 5), new MaterialSolicitado("ATOM-002", 5)));
 
         // Act & Assert
@@ -107,7 +119,7 @@ class SolicitarEntregaAtomicidadTest {
         crearMaterial("ATOM-003", "Material con Limite", 10, 2, 7);
 
         // Solicitante 1 pide 4 unidades (supera el límite de 2)
-        var comando = new SolicitudEntregaCommand(1, 2, List.of(new MaterialSolicitado("ATOM-003", 4)));
+        var comando = new SolicitudEntregaCommand(1, 2, idArea, List.of(new MaterialSolicitado("ATOM-003", 4)));
 
         // Act & Assert
         assertThrows(LimiteEntregaExcedidoException.class, () -> solicitarEntregaUseCase.solicitar(comando));
@@ -125,7 +137,7 @@ class SolicitarEntregaAtomicidadTest {
         crearMaterial("ATOM-004", "Material Prueba Inactivo", 15, null, null);
 
         // Solicitante 7 es Rosa Valdez (inactiva según V202611192300__datos_mock_personal.sql)
-        var comando = new SolicitudEntregaCommand(7, 2, List.of(new MaterialSolicitado("ATOM-004", 3)));
+        var comando = new SolicitudEntregaCommand(7, 2, idArea, List.of(new MaterialSolicitado("ATOM-004", 3)));
 
         // Act & Assert
         assertThrows(EmpleadoInactivoException.class, () -> solicitarEntregaUseCase.solicitar(comando));
@@ -133,6 +145,40 @@ class SolicitarEntregaAtomicidadTest {
         // Verificación: existencia intacta y sin boleta
         MaterialEntity mat = materialRepository.findByCodigo("ATOM-004").orElseThrow();
         assertThat(mat.getCantidad()).isEqualTo(15);
+        assertThat(boletaRepository.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("Solicitante que no pertenece al área aborta la operación sin tocar el inventario")
+    void solicitar_solicitanteFueraDelArea_noModificaInventario() {
+        crearMaterial("ATOM-005", "Material Prueba Area", 15, null, null);
+
+        // Solicitante 6 es Jorge Mendoza, asignado solo a Gimnasio Universitario.
+        var comando = new SolicitudEntregaCommand(6, 2, idArea, List.of(new MaterialSolicitado("ATOM-005", 3)));
+
+        assertThrows(EmpleadoNoPerteneceAreaException.class, () -> solicitarEntregaUseCase.solicitar(comando));
+
+        assertThat(materialRepository.findByCodigo("ATOM-005").orElseThrow().getCantidad())
+                .isEqualTo(15);
+        assertThat(boletaRepository.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("Material no catalogado en el área revierte la salida de los materiales anteriores")
+    void solicitar_materialNoCatalogadoEnArea_noModificaInventario() {
+        crearMaterial("ATOM-006", "Material Catalogado", 10, null, null);
+        crearMaterial("ATOM-007", "Material Sin Catalogar", 10, null, null);
+        jdbcTemplate.update("DELETE FROM are_area_material WHERE codigo_material = ?", "ATOM-007");
+
+        var comando = new SolicitudEntregaCommand(
+                1, 2, idArea, List.of(new MaterialSolicitado("ATOM-006", 2), new MaterialSolicitado("ATOM-007", 2)));
+
+        assertThrows(MaterialNoPermitidoEnAreaException.class, () -> solicitarEntregaUseCase.solicitar(comando));
+
+        assertThat(materialRepository.findByCodigo("ATOM-006").orElseThrow().getCantidad())
+                .isEqualTo(10);
+        assertThat(materialRepository.findByCodigo("ATOM-007").orElseThrow().getCantidad())
+                .isEqualTo(10);
         assertThat(boletaRepository.count()).isZero();
     }
 
@@ -148,8 +194,19 @@ class SolicitarEntregaAtomicidadTest {
         entity.setCantidad(cantidad);
         entity.setStockMinimo(0);
         entity.setPrecioUnitario(new BigDecimal("15.00"));
-        entity.setLimiteEntregaEmpleado(limiteEmpleado);
-        entity.setPeriodoLimiteDias(periodoDias);
+        // El límite es obligatorio: sin uno explícito se usa uno tan alto que no interviene en la prueba.
+        entity.setLimiteEntregaEmpleado(limiteEmpleado != null ? limiteEmpleado : SIN_LIMITE_PRACTICO);
+        entity.setPeriodoLimiteDias(periodoDias != null ? periodoDias : 30);
         materialRepository.saveAndFlush(entity);
+        catalogarEnArea(codigo);
+    }
+
+    /** Cataloga el material en el área de la solicitud con una cantidad que no interviene en la prueba. */
+    private void catalogarEnArea(String codigo) {
+        jdbcTemplate.update(
+                "INSERT INTO are_area_material (area_id, codigo_material, cantidad) VALUES (?, ?, ?)",
+                idArea,
+                codigo,
+                SIN_LIMITE_PRACTICO);
     }
 }

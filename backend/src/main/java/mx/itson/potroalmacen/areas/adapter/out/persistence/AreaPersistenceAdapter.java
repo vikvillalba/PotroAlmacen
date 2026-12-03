@@ -1,8 +1,11 @@
 package mx.itson.potroalmacen.areas.adapter.out.persistence;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import mx.itson.potroalmacen.areas.application.port.out.AreaRepositoryPort;
 import mx.itson.potroalmacen.areas.domain.Area;
@@ -55,13 +58,20 @@ class AreaPersistenceAdapter implements AreaRepositoryPort {
                 entidad.setTipoArea(nueva.getTipoArea());
                 entidad.setMetrosCuadrados(nueva.getMetrosCuadrados());
 
-                var codigosActuales = entidad.getMateriales().stream()
-                        .map(AreaMaterialEntity::getCodigoMaterial)
-                        .collect(Collectors.toSet());
+                // Los materiales ya catalogados actualizan su cantidad; los nuevos se agregan.
+                Map<String, AreaMaterialEntity> actuales = entidad.getMateriales().stream()
+                        .collect(Collectors.toMap(
+                                m -> m.getCodigoMaterial().toUpperCase(Locale.ROOT), Function.identity()));
 
-                nueva.getMateriales().stream()
-                        .filter(m -> !codigosActuales.contains(m.getCodigoMaterial()))
-                        .forEach(entidad::agregarMaterial);
+                for (AreaMaterialEntity material : nueva.getMateriales()) {
+                    AreaMaterialEntity actual =
+                            actuales.get(material.getCodigoMaterial().toUpperCase(Locale.ROOT));
+                    if (actual != null) {
+                        actual.setCantidad(material.getCantidad());
+                    } else {
+                        entidad.agregarMaterial(material);
+                    }
+                }
             }
         } else {
             entidad = nueva;

@@ -75,14 +75,12 @@ class AreaPersistenceMapper {
     }
 
     private MaterialRef toMaterialRefDomain(AreaMaterialEntity materialEntity) {
-        return new MaterialRef(
-                materialEntity.getCodigoMaterial(), materialEntity.getNombreMaterial(), materialEntity.getCantidad());
+        return new MaterialRef(materialEntity.getCodigoMaterial(), materialEntity.getCantidad());
     }
 
     private AreaMaterialEntity toMaterialEntity(MaterialRef materialRef) {
         AreaMaterialEntity entity = new AreaMaterialEntity();
         entity.setCodigoMaterial(materialRef.codigoMaterial());
-        entity.setNombreMaterial(materialRef.nombreMaterial());
         entity.setCantidad(materialRef.cantidad());
         return entity;
     }

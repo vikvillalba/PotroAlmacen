@@ -44,9 +44,12 @@ class MaterialPersistenceAdapterTest {
                 "Uso exclusivo en talleres",
                 Campus.values()[0],
                 new BigDecimal("50.00"),
+                0,
                 5,
                 10,
-                "Uso industrial");
+                "Uso industrial",
+                3,
+                15);
 
         Material guardado = persistenceAdapter.guardar(nuevoMaterial);
 

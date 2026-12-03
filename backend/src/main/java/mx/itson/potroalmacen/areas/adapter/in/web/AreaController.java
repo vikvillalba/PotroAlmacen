@@ -56,8 +56,8 @@ class AreaController {
     @Operation(summary = "Asocia un material con su cantidad asignada a un área")
     AreaResumenResponse asignarMaterial(
             @PathVariable Integer idArea, @Valid @RequestBody AsignarMaterialAreaRequest solicitud) {
-        var area = asignarMaterialArea.asignar(new AsignarMaterialAreaCommand(
-                idArea, solicitud.codigoMaterial(), solicitud.nombreMaterial(), solicitud.cantidad()));
+        var area = asignarMaterialArea.asignar(
+                new AsignarMaterialAreaCommand(idArea, solicitud.codigoMaterial(), solicitud.cantidad()));
         return AreaResumenResponse.de(area);
     }
 }

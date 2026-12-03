@@ -26,6 +26,7 @@ class EntregaMaterialEmpleadoControllerTest {
     private static final String SOLICITUD = """
             {
               "idEntregador": 2,
+              "idArea": 3,
               "materiales": [
                 { "codigoMaterial": "001", "cantidadAEntregar": 2 }
               ]
@@ -67,7 +68,19 @@ class EntregaMaterialEmpleadoControllerTest {
 
         assertEquals(1, comandoRegistrado.idSolicitante());
         assertEquals(2, comandoRegistrado.idEntregador());
+        assertEquals(3, comandoRegistrado.idArea());
         assertEquals(List.of(new SolicitudEntregaCommand.MaterialSolicitado("001", 2)), comandoRegistrado.materiales());
+    }
+
+    @Test
+    void solicitudSinAreaResponde400() throws Exception {
+        mockMvc.perform(post("/api/salidas/empleados/1/entregas")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(SOLICITUD.replace("\"idArea\": 3,", "")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos[?(@.campo == 'idArea')]").exists());
+
+        assertNull(comandoRegistrado);
     }
 
     @Test
