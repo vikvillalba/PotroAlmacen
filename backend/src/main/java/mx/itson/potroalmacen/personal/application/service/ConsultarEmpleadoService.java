@@ -32,6 +32,17 @@ public class ConsultarEmpleadoService implements ConsultarEmpleadoUseCase {
     }
 
     @Override
+    public boolean perteneceAArea(Integer idEmpleado, Integer idArea) {
+        if (idEmpleado == null || idArea == null) {
+            return false;
+        }
+        return repositorio
+                .buscarPorId(idEmpleado)
+                .map(empleado -> empleado.getAreasAsignadas().stream().anyMatch(area -> idArea.equals(area.idArea())))
+                .orElse(false);
+    }
+
+    @Override
     public List<Empleado> listarTodos() {
         return repositorio.listarTodos();
     }

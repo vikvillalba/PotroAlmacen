@@ -13,11 +13,17 @@ public interface SolicitarEntregaUseCase {
      *
      * <p>La existencia de cada material la verifica el módulo Materiales al registrar la salida.
      *
-     * @param comando solicitante, entregador y listado de materiales con la cantidad a entregar.
+     * @param comando solicitante, entregador, área y listado de materiales con la cantidad a entregar.
      * @return la boleta creada y persistida.
      * @throws mx.itson.potroalmacen.salidas.domain.exceptions.BoletaInvalidaException si la solicitud
      *     no cumple las reglas de la boleta (solicitante o entregador faltante, misma persona, o sin
-     *     materiales).
+     *     materiales), o si falta el área.
+     * @throws mx.itson.potroalmacen.salidas.domain.exceptions.EmpleadoNoPerteneceAreaException si el solicitante no
+     *     pertenece al área.
+     * @throws mx.itson.potroalmacen.areas.domain.exceptions.MaterialNoPermitidoEnAreaException si un material no
+     *     está catalogado en el área (la lanza el módulo Áreas).
+     * @throws mx.itson.potroalmacen.areas.domain.exceptions.CantidadExcedeAsignacionAreaException si la cantidad de
+     *     un material supera la asignada al área (la lanza el módulo Áreas).
      * @throws mx.itson.potroalmacen.materiales.domain.exceptions.ExistenciaInsuficienteException si la
      *     cantidad a entregar de algún material supera su existencia (la lanza el módulo Materiales).
      */

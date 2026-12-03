@@ -11,10 +11,12 @@ import java.util.List;
  *
  * @param idSolicitante id del empleado que solicita los materiales.
  * @param idEntregador id del empleado que entrega los materiales.
+ * @param idArea id del área para la que se solicitan los materiales; el solicitante debe pertenecer a ella y cada
+ *     material debe estar catalogado en ella.
  * @param materiales listado de materiales solicitados; nunca es {@code null}.
  */
 public record SolicitudEntregaCommand(
-        Integer idSolicitante, Integer idEntregador, List<MaterialSolicitado> materiales) {
+        Integer idSolicitante, Integer idEntregador, Integer idArea, List<MaterialSolicitado> materiales) {
 
     public SolicitudEntregaCommand {
         materiales = List.copyOf(materiales);

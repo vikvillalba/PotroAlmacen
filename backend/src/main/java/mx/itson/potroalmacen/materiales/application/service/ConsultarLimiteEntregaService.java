@@ -28,9 +28,6 @@ public class ConsultarLimiteEntregaService implements ConsultarLimiteEntregaUseC
         Material material = repositorio
                 .buscarPorCodigo(codigo)
                 .orElseThrow(() -> new MaterialNoEncontradoException(codigo.valor()));
-        if (!material.tieneLimiteEntrega()) {
-            return Optional.empty();
-        }
         return Optional.of(new LimiteEntrega(
                 material.getCodigo().valor(),
                 material.getNombre(),

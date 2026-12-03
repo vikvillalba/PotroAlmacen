@@ -6,6 +6,7 @@ import mx.itson.potroalmacen.areas.application.port.in.MaterialPermitidoResumen;
 import mx.itson.potroalmacen.areas.application.port.in.SolicitudMaterialArea;
 import mx.itson.potroalmacen.areas.application.port.in.ValidarMaterialAreaUseCase;
 import mx.itson.potroalmacen.areas.application.port.out.AreaRepositoryPort;
+import mx.itson.potroalmacen.areas.application.port.out.CatalogoMaterialesPort;
 import mx.itson.potroalmacen.areas.domain.Area;
 import mx.itson.potroalmacen.areas.domain.MaterialRef;
 import mx.itson.potroalmacen.areas.domain.exceptions.AreaNoEncontradaException;
@@ -26,15 +27,21 @@ import org.springframework.transaction.annotation.Transactional;
 public class ValidarMaterialAreaService implements ValidarMaterialAreaUseCase {
 
     private final AreaRepositoryPort areaRepository;
+    private final CatalogoMaterialesPort catalogoMateriales;
 
-    public ValidarMaterialAreaService(AreaRepositoryPort areaRepository) {
+    public ValidarMaterialAreaService(AreaRepositoryPort areaRepository, CatalogoMaterialesPort catalogoMateriales) {
         this.areaRepository = Objects.requireNonNull(areaRepository, "areaRepository es obligatorio");
+        this.catalogoMateriales = Objects.requireNonNull(catalogoMateriales, "catalogoMateriales es obligatorio");
     }
 
+    /** El nombre de cada material se consulta a Materiales: Áreas solo guarda el código. */
     @Override
     public List<MaterialPermitidoResumen> consultarMaterialesPermitidos(Integer idArea) {
-        return buscarArea(idArea).getMateriales().stream()
-                .map(material -> new MaterialPermitidoResumen(material.codigoMaterial(), material.nombreMaterial()))
+        List<String> codigos = buscarArea(idArea).getMateriales().stream()
+                .map(MaterialRef::codigoMaterial)
+                .toList();
+        return catalogoMateriales.buscarPorCodigos(codigos).stream()
+                .map(material -> new MaterialPermitidoResumen(material.codigo(), material.nombre()))
                 .toList();
     }
 
@@ -53,7 +60,7 @@ public class ValidarMaterialAreaService implements ValidarMaterialAreaUseCase {
         Area area = buscarArea(solicitud.idArea());
 
         MaterialRef asignado = area.getMateriales().stream()
-                .filter(material -> material.codigoMaterial().equals(solicitud.codigoMaterial()))
+                .filter(material -> material.esDelMaterial(solicitud.codigoMaterial()))
                 .findFirst()
                 .orElseThrow(() -> new MaterialNoPermitidoEnAreaException(solicitud.codigoMaterial()));
 

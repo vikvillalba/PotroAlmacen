@@ -26,6 +26,11 @@ class EmpleadoConsultaAdapterTest {
         }
 
         @Override
+        public boolean perteneceAArea(Integer idEmpleado, Integer idArea) {
+            return Integer.valueOf(1).equals(idEmpleado) && Integer.valueOf(3).equals(idArea);
+        }
+
+        @Override
         public List<Empleado> listarTodos() {
             return List.of();
         }
@@ -35,6 +40,14 @@ class EmpleadoConsultaAdapterTest {
             return List.of();
         }
     });
+
+    @Test
+    @DisplayName("Delega a Personal la pregunta de si el empleado pertenece al área")
+    void perteneceAArea_delegaAPersonal() {
+        assertTrue(adapter.perteneceAArea(1, 3));
+        assertFalse(adapter.perteneceAArea(1, 4));
+        assertFalse(adapter.perteneceAArea(2, 3));
+    }
 
     @Test
     @DisplayName("Convierte el empleado activo de Personal a la referencia de Salidas")

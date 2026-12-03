@@ -44,6 +44,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class SolicitarEntregaConcurrenciaTest {
 
+    /** Área de María López (1) y José Ramírez (2) según los datos mock de Personal. */
+    private static final String AREA_SOLICITANTE = "Edificio Académico A";
+
+    private static final int SIN_LIMITE_PRACTICO = 1000;
+
+    private Integer idArea;
+
     @Autowired
     private SolicitarEntregaUseCase solicitarEntregaUseCase;
 
@@ -61,6 +68,8 @@ class SolicitarEntregaConcurrenciaTest {
         jdbcTemplate.execute("DELETE FROM sal_boleta_detalle");
         jdbcTemplate.execute("DELETE FROM sal_boleta");
         jdbcTemplate.execute("DELETE FROM mat_material WHERE codigo LIKE 'CONC-%'");
+        idArea = jdbcTemplate.queryForObject(
+                "SELECT id FROM are_area WHERE nombre_area = ?", Integer.class, AREA_SOLICITANTE);
     }
 
     @Test
@@ -94,6 +103,7 @@ class SolicitarEntregaConcurrenciaTest {
                         solicitarEntregaUseCase.solicitar(new SolicitudEntregaCommand(
                                 1, // María López
                                 2, // José Ramírez
+                                idArea, // Edificio Académico A, área de María López
                                 List.of(new MaterialSolicitado(codigoMaterial, cantidadPorSolicitud))));
                         exitos.incrementAndGet();
                     } catch (ExistenciaInsuficienteException | ConcurrencyFailureException ex) {
@@ -178,6 +188,7 @@ class SolicitarEntregaConcurrenciaTest {
                         solicitarEntregaUseCase.solicitar(new SolicitudEntregaCommand(
                                 1, // Mismo solicitante
                                 2,
+                                idArea,
                                 List.of(new MaterialSolicitado(codigoMaterial, cantidadPorSolicitud))));
                         exitos.incrementAndGet();
                     } catch (LimiteEntregaExcedidoException | ConcurrencyFailureException ex) {
@@ -229,8 +240,19 @@ class SolicitarEntregaConcurrenciaTest {
         entity.setCantidad(cantidad);
         entity.setStockMinimo(0);
         entity.setPrecioUnitario(new BigDecimal("20.00"));
-        entity.setLimiteEntregaEmpleado(limiteEmpleado);
-        entity.setPeriodoLimiteDias(periodoDias);
+        // El límite es obligatorio: sin uno explícito se usa uno tan alto que no interviene en la prueba.
+        entity.setLimiteEntregaEmpleado(limiteEmpleado != null ? limiteEmpleado : SIN_LIMITE_PRACTICO);
+        entity.setPeriodoLimiteDias(periodoDias != null ? periodoDias : 30);
         materialRepository.saveAndFlush(entity);
+        catalogarEnArea(codigo);
+    }
+
+    /** Cataloga el material en el área de la solicitud con una cantidad que no interviene en la prueba. */
+    private void catalogarEnArea(String codigo) {
+        jdbcTemplate.update(
+                "INSERT INTO are_area_material (area_id, codigo_material, cantidad) VALUES (?, ?, ?)",
+                idArea,
+                codigo,
+                SIN_LIMITE_PRACTICO);
     }
 }

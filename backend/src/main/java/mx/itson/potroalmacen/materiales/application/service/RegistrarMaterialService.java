@@ -63,7 +63,9 @@ public class RegistrarMaterialService implements RegistrarMaterialUseCase {
                 comando.existenciaInicial(),
                 comando.stockMinimo(),
                 comando.stockMaximo(),
-                comando.usoPrecauciones());
+                comando.usoPrecauciones(),
+                comando.limiteEntregaPorEmpleado(),
+                comando.periodoLimiteDias());
 
         Material guardado = materialRepository.guardar(material);
 

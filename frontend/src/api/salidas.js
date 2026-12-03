@@ -5,9 +5,11 @@ const BASE = '/api/salidas'
 /**
  * Registra una entrega y genera la boleta.
  * idEntregador es el id de un EMPLEADO (el backend lo busca en Personal), no el id de usuario.
+ * idArea es el área para la que se piden los materiales: el solicitante debe pertenecer a ella y cada material
+ * debe estar catalogado en ella.
  */
-export const registrarEntrega = ({ idSolicitante, idEntregador, materiales }) =>
-    post(`${BASE}/boletas`, { idSolicitante, idEntregador, materiales })
+export const registrarEntrega = ({ idSolicitante, idEntregador, idArea, materiales }) =>
+    post(`${BASE}/boletas`, { idSolicitante, idEntregador, idArea, materiales })
 
 export const registrarEntregaArea = ({ idArea, idSolicitante, idEntregador, materiales }) =>
     post(`${BASE}/areas/${idArea}/entregas`, { idSolicitante, idEntregador, materiales })

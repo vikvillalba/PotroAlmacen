@@ -48,6 +48,9 @@ class AuditoriaBoletaIntegracionTest {
     /** José Ramírez (activo) según V202611192300__datos_mock_personal.sql. */
     private static final int ENTREGADOR = 2;
 
+    /** Edificio Académico A: área de María López según los datos mock de Personal. */
+    private Integer idArea;
+
     @Autowired
     private SolicitarEntregaUseCase solicitarEntregaUseCase;
 
@@ -63,6 +66,8 @@ class AuditoriaBoletaIntegracionTest {
         jdbcTemplate.execute("DELETE FROM sal_boleta_detalle");
         jdbcTemplate.execute("DELETE FROM sal_boleta");
         jdbcTemplate.execute("DELETE FROM mat_material WHERE codigo LIKE 'AUD-%'");
+        idArea = jdbcTemplate.queryForObject(
+                "SELECT id FROM are_area WHERE nombre_area = 'Edificio Académico A'", Integer.class);
     }
 
     @Test
@@ -70,8 +75,8 @@ class AuditoriaBoletaIntegracionTest {
     void solicitar_boletaGenerada_dejaRegistroDeAuditoria() {
         crearMaterial("AUD-001", 10);
 
-        Boleta boleta = solicitarEntregaUseCase.solicitar(
-                new SolicitudEntregaCommand(SOLICITANTE, ENTREGADOR, List.of(new MaterialSolicitado("AUD-001", 2))));
+        Boleta boleta = solicitarEntregaUseCase.solicitar(new SolicitudEntregaCommand(
+                SOLICITANTE, ENTREGADOR, idArea, List.of(new MaterialSolicitado("AUD-001", 2))));
 
         List<Map<String, Object>> registros = jdbcTemplate.queryForList(
                 "SELECT usuario_id, accion, modulo, entidad, referencia, ocurrido_en FROM aud_registro_auditoria");
@@ -100,7 +105,7 @@ class AuditoriaBoletaIntegracionTest {
         List<String> folios = IntStream.range(0, 3)
                 .mapToObj(i -> solicitarEntregaUseCase
                         .solicitar(new SolicitudEntregaCommand(
-                                SOLICITANTE, ENTREGADOR, List.of(new MaterialSolicitado("AUD-002", 1))))
+                                SOLICITANTE, ENTREGADOR, idArea, List.of(new MaterialSolicitado("AUD-002", 1))))
                         .getFolio())
                 .toList();
 
@@ -117,8 +122,8 @@ class AuditoriaBoletaIntegracionTest {
     void solicitar_fallida_noDejaRegistroDeAuditoria() {
         crearMaterial("AUD-003", 1);
 
-        var comando =
-                new SolicitudEntregaCommand(SOLICITANTE, ENTREGADOR, List.of(new MaterialSolicitado("AUD-003", 5)));
+        var comando = new SolicitudEntregaCommand(
+                SOLICITANTE, ENTREGADOR, idArea, List.of(new MaterialSolicitado("AUD-003", 5)));
 
         assertThrows(ExistenciaInsuficienteException.class, () -> solicitarEntregaUseCase.solicitar(comando));
 
@@ -139,6 +144,13 @@ class AuditoriaBoletaIntegracionTest {
         entity.setCantidad(cantidad);
         entity.setStockMinimo(0);
         entity.setPrecioUnitario(new BigDecimal("15.00"));
+        entity.setLimiteEntregaEmpleado(1000);
+        entity.setPeriodoLimiteDias(30);
         materialRepository.saveAndFlush(entity);
+        jdbcTemplate.update(
+                "INSERT INTO are_area_material (area_id, codigo_material, cantidad) VALUES (?, ?, ?)",
+                idArea,
+                codigo,
+                1000);
     }
 }

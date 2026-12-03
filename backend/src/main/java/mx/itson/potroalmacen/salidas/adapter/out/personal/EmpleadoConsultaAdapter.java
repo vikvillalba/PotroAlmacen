@@ -7,18 +7,21 @@ import mx.itson.potroalmacen.personal.application.port.in.ConsultarEmpleadoUseCa
 import mx.itson.potroalmacen.personal.application.port.in.EmpleadoResumen;
 import mx.itson.potroalmacen.salidas.application.port.out.EmpleadoConsultaConcurrenciaPort;
 import mx.itson.potroalmacen.salidas.application.port.out.EmpleadoConsultaPort;
+import mx.itson.potroalmacen.salidas.application.port.out.PertenenciaAreaPort;
 import mx.itson.potroalmacen.salidas.domain.EmpleadoRef;
 import mx.itson.potroalmacen.salidas.domain.exceptions.EmpleadoInactivoException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * Implementa {@link EmpleadoConsultaPort} y {@link EmpleadoConsultaConcurrenciaPort} consultando al módulo Personal.
+ * Implementa {@link EmpleadoConsultaPort}, {@link EmpleadoConsultaConcurrenciaPort} y {@link PertenenciaAreaPort}
+ * consultando al módulo Personal.
  *
  * <p>Los empleados inactivos no pueden participar en una entrega: se rechazan con {@link EmpleadoInactivoException}.
  */
 @Component
-public class EmpleadoConsultaAdapter implements EmpleadoConsultaPort, EmpleadoConsultaConcurrenciaPort {
+public class EmpleadoConsultaAdapter
+        implements EmpleadoConsultaPort, EmpleadoConsultaConcurrenciaPort, PertenenciaAreaPort {
 
     private final ConsultarEmpleadoUseCase consultarEmpleado;
     private final ConsultarEmpleadoConcurrenciaUseCase bloquearEmpleado;
@@ -44,6 +47,11 @@ public class EmpleadoConsultaAdapter implements EmpleadoConsultaPort, EmpleadoCo
     @Override
     public Optional<EmpleadoRef> buscarPorIdConBloqueo(Integer idEmpleado) {
         return bloquearEmpleado.buscarPorIdConBloqueo(idEmpleado).map(EmpleadoConsultaAdapter::aReferencia);
+    }
+
+    @Override
+    public boolean perteneceAArea(Integer idEmpleado, Integer idArea) {
+        return consultarEmpleado.perteneceAArea(idEmpleado, idArea);
     }
 
     private static EmpleadoRef aReferencia(EmpleadoResumen empleado) {

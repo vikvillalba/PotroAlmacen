@@ -60,7 +60,9 @@ class RegistrarMaterialServiceTest {
                     12,
                     4,
                     50,
-                    precauciones);
+                    precauciones,
+                    5,
+                    30);
 
             Material registrado = service.registrar(comando);
 
@@ -79,6 +81,8 @@ class RegistrarMaterialServiceTest {
             assertEquals(4, registrado.getStockMinimo());
             assertEquals(50, registrado.getStockMaximo());
             assertEquals(precauciones, registrado.getUsoPrecauciones());
+            assertEquals(5, registrado.getLimiteEntregaPorEmpleado());
+            assertEquals(30, registrado.getPeriodoLimiteDias());
 
             assertTrue(repository.existePorCodigo(new CodigoMaterial("MAT-001")));
         }
@@ -98,7 +102,9 @@ class RegistrarMaterialServiceTest {
                     12,
                     4,
                     null,
-                    null);
+                    null,
+                    5,
+                    30);
 
             Material registrado = service.registrar(comando);
 
@@ -124,7 +130,9 @@ class RegistrarMaterialServiceTest {
                     12,
                     0,
                     50,
-                    "Uso con precaución");
+                    "Uso con precaución",
+                    5,
+                    30);
 
             Material registrado = service.registrar(comando);
 
@@ -149,7 +157,9 @@ class RegistrarMaterialServiceTest {
                     0,
                     20,
                     null,
-                    null);
+                    null,
+                    5,
+                    30);
 
             Material registrado = service.registrar(comando);
 
@@ -163,6 +173,34 @@ class RegistrarMaterialServiceTest {
     @Nested
     @DisplayName("Casos de Prueba: Validaciones de Campos Obligatorios y Tipos")
     class CasosValidaciones {
+
+        @Test
+        @DisplayName("VC-LIM: Falla si falta el límite de entrega por empleado o su periodo, o no son positivos")
+        void vcLim_limiteEntregaObligatorio_lanzaExcepcion() {
+            assertThrows(MaterialInvalidoException.class, () -> service.registrar(comandoConLimite(null, 30)));
+            assertThrows(MaterialInvalidoException.class, () -> service.registrar(comandoConLimite(5, null)));
+            assertThrows(MaterialInvalidoException.class, () -> service.registrar(comandoConLimite(0, 30)));
+            assertThrows(MaterialInvalidoException.class, () -> service.registrar(comandoConLimite(5, 0)));
+            assertFalse(repository.existePorCodigo(new CodigoMaterial("MAT-LIM")));
+        }
+
+        private RegistrarMaterialCommand comandoConLimite(Integer limite, Integer periodo) {
+            return new RegistrarMaterialCommand(
+                    "MAT-LIM",
+                    "Franela de microfibra",
+                    Categoria.SERVICIOS_GENERALES,
+                    UnidadMedida.PIEZA,
+                    Presentacion.PIEZA_INDIVIDUAL,
+                    null,
+                    Campus.OBREGON_NAINARI,
+                    BigDecimal.TEN,
+                    10,
+                    2,
+                    50,
+                    null,
+                    limite,
+                    periodo);
+        }
 
         @Test
         @DisplayName("VC-04: Falla si el código está vacío o es nulo")
@@ -179,7 +217,9 @@ class RegistrarMaterialServiceTest {
                     12,
                     4,
                     50,
-                    null);
+                    null,
+                    5,
+                    30);
 
             assertThrows(MaterialInvalidoException.class, () -> service.registrar(comandoVacio));
 
@@ -195,7 +235,9 @@ class RegistrarMaterialServiceTest {
                     12,
                     4,
                     50,
-                    null);
+                    null,
+                    5,
+                    30);
 
             assertThrows(MaterialInvalidoException.class, () -> service.registrar(comandoNulo));
         }
@@ -215,7 +257,9 @@ class RegistrarMaterialServiceTest {
                     12,
                     4,
                     50,
-                    null);
+                    null,
+                    5,
+                    30);
 
             assertThrows(MaterialInvalidoException.class, () -> service.registrar(comandoVacio));
 
@@ -231,7 +275,9 @@ class RegistrarMaterialServiceTest {
                     12,
                     4,
                     50,
-                    null);
+                    null,
+                    5,
+                    30);
 
             assertThrows(MaterialInvalidoException.class, () -> service.registrar(comandoNulo));
         }
@@ -251,7 +297,9 @@ class RegistrarMaterialServiceTest {
                     12,
                     4,
                     50,
-                    null);
+                    null,
+                    5,
+                    30);
 
             assertThrows(MaterialInvalidoException.class, () -> service.registrar(comando));
         }
@@ -271,7 +319,9 @@ class RegistrarMaterialServiceTest {
                     12,
                     4,
                     50,
-                    null);
+                    null,
+                    5,
+                    30);
 
             assertThrows(MaterialInvalidoException.class, () -> service.registrar(comando));
         }
@@ -291,7 +341,9 @@ class RegistrarMaterialServiceTest {
                     12,
                     4,
                     50,
-                    null);
+                    null,
+                    5,
+                    30);
 
             assertThrows(MaterialInvalidoException.class, () -> service.registrar(comando));
         }
@@ -311,7 +363,9 @@ class RegistrarMaterialServiceTest {
                     12,
                     4,
                     50,
-                    null);
+                    null,
+                    5,
+                    30);
 
             assertThrows(MaterialInvalidoException.class, () -> service.registrar(comando));
         }
@@ -333,7 +387,9 @@ class RegistrarMaterialServiceTest {
                     12,
                     4,
                     50,
-                    null);
+                    null,
+                    5,
+                    30);
 
             assertThrows(MaterialInvalidoException.class, () -> service.registrar(comando));
         }
@@ -355,7 +411,9 @@ class RegistrarMaterialServiceTest {
                     12,
                     4,
                     50,
-                    null);
+                    null,
+                    5,
+                    30);
 
             assertThrows(MaterialInvalidoException.class, () -> service.registrar(comando));
         }
@@ -378,7 +436,9 @@ class RegistrarMaterialServiceTest {
                     12,
                     4,
                     50,
-                    null);
+                    null,
+                    5,
+                    30);
 
             assertThrows(MaterialInvalidoException.class, () -> service.registrar(comando));
         }
@@ -400,7 +460,9 @@ class RegistrarMaterialServiceTest {
                     12,
                     4,
                     50,
-                    precaucionesLargas);
+                    precaucionesLargas,
+                    5,
+                    30);
 
             assertThrows(MaterialInvalidoException.class, () -> service.registrar(comando));
         }
@@ -420,7 +482,9 @@ class RegistrarMaterialServiceTest {
                     12,
                     4,
                     50,
-                    null);
+                    null,
+                    5,
+                    30);
 
             assertThrows(MaterialInvalidoException.class, () -> service.registrar(comando));
         }
@@ -440,7 +504,9 @@ class RegistrarMaterialServiceTest {
                     -12,
                     4,
                     50,
-                    null);
+                    null,
+                    5,
+                    30);
 
             assertThrows(MaterialInvalidoException.class, () -> service.registrar(comando));
         }
@@ -460,7 +526,9 @@ class RegistrarMaterialServiceTest {
                     12,
                     -4,
                     50,
-                    null);
+                    null,
+                    5,
+                    30);
 
             assertThrows(MaterialInvalidoException.class, () -> service.registrar(comando));
         }
@@ -480,7 +548,9 @@ class RegistrarMaterialServiceTest {
                     0,
                     4,
                     -50,
-                    null);
+                    null,
+                    5,
+                    30);
 
             assertThrows(MaterialInvalidoException.class, () -> service.registrar(comando));
         }
@@ -501,7 +571,9 @@ class RegistrarMaterialServiceTest {
                     12,
                     50,
                     50,
-                    null);
+                    null,
+                    5,
+                    30);
 
             assertThrows(MaterialInvalidoException.class, () -> service.registrar(comandoIgual));
 
@@ -518,7 +590,9 @@ class RegistrarMaterialServiceTest {
                     12,
                     60,
                     50,
-                    null);
+                    null,
+                    5,
+                    30);
 
             assertThrows(MaterialInvalidoException.class, () -> service.registrar(comandoSuperior));
         }
@@ -539,7 +613,9 @@ class RegistrarMaterialServiceTest {
                     51,
                     4,
                     50,
-                    null);
+                    null,
+                    5,
+                    30);
 
             assertThrows(MaterialInvalidoException.class, () -> service.registrar(comando));
         }
@@ -564,7 +640,9 @@ class RegistrarMaterialServiceTest {
                     12,
                     4,
                     50,
-                    null);
+                    null,
+                    5,
+                    30);
             service.registrar(comando1);
 
             RegistrarMaterialCommand comandoDuplicado = new RegistrarMaterialCommand(
@@ -579,7 +657,9 @@ class RegistrarMaterialServiceTest {
                     10,
                     2,
                     40,
-                    null);
+                    null,
+                    5,
+                    30);
 
             CodigoDuplicadoException excepcion =
                     assertThrows(CodigoDuplicadoException.class, () -> service.registrar(comandoDuplicado));
@@ -603,7 +683,9 @@ class RegistrarMaterialServiceTest {
                     15,
                     5,
                     50,
-                    null));
+                    null,
+                    5,
+                    30));
 
             assertEquals(
                     List.of(new MaterialRegistrado(
@@ -626,7 +708,9 @@ class RegistrarMaterialServiceTest {
                     0,
                     0,
                     null,
-                    null);
+                    null,
+                    5,
+                    30);
             service.registrar(comando);
 
             assertThrows(CodigoDuplicadoException.class, () -> service.registrar(comando));
@@ -649,7 +733,9 @@ class RegistrarMaterialServiceTest {
                     0,
                     0,
                     null,
-                    null);
+                    null,
+                    5,
+                    30);
 
             assertThrows(MaterialInvalidoException.class, () -> service.registrar(comandoSinNombre));
 

@@ -9,6 +9,7 @@ import mx.itson.potroalmacen.salidas.application.port.in.SolicitudEntregaCommand
 /** Datos HTTP de una entrega dirigida al empleado indicado en la ruta. */
 public record EntregaMaterialEmpleadoRequest(
         @NotNull Integer idEntregador,
+        @NotNull Integer idArea,
         @NotEmpty List<SolicitarEntregaRequest.@Valid MaterialSolicitadoRequest> materiales) {
 
     public SolicitudEntregaCommand toCommand(Integer idEmpleado) {
@@ -17,6 +18,6 @@ public record EntregaMaterialEmpleadoRequest(
                 : materiales.stream()
                         .map(SolicitarEntregaRequest.MaterialSolicitadoRequest::toCommand)
                         .toList();
-        return new SolicitudEntregaCommand(idEmpleado, idEntregador, lineas);
+        return new SolicitudEntregaCommand(idEmpleado, idEntregador, idArea, lineas);
     }
 }

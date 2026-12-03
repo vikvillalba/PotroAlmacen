@@ -58,6 +58,7 @@ export default function EntregaConfirmacion() {
             const boleta = await registrarEntrega({
                 idSolicitante: solicitante.id,
                 idEntregador: Number(idEntregador),
+                idArea: solicitante.idArea,
                 materiales: lineasDeEntrega(items),
             })
             navigate(`/entregas/${boleta.id}/resumen`, {
@@ -211,7 +212,10 @@ export default function EntregaConfirmacion() {
                     <button
                         type="button"
                         className="btn primary"
-                        disabled={enviando || hayExceso || !idEntregador || (FIRMA_OBLIGATORIA && !firma)}
+                        disabled={
+                            enviando || hayExceso || !idEntregador || solicitante.idArea == null
+                            || (FIRMA_OBLIGATORIA && !firma)
+                        }
                         onClick={confirmar}
                     >
                         <Check size={16} /> {enviando ? 'Registrando…' : 'Confirmar entrega'}

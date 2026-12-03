@@ -4,7 +4,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
+/** Cuerpo de {@code POST /api/areas/{idArea}/materiales}. El nombre del material lo conoce Materiales. */
 public record AsignarMaterialAreaRequest(
-        @NotBlank String codigoMaterial,
-        @NotBlank String nombreMaterial,
-        @NotNull @Positive Integer cantidad) {}
+        @NotBlank String codigoMaterial, @NotNull @Positive Integer cantidad) {}

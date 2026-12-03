@@ -49,13 +49,13 @@ public class Area {
 
     // MÉTODOS DE NEGOCIO / COMPORTAMIENTO
 
+    /** Cataloga un material en el área. Si ya estaba catalogado, se actualiza su cantidad máxima. */
     public void agregarMaterial(MaterialRef material) {
         if (material == null) {
             throw new IllegalArgumentException("El material no puede ser nulo.");
         }
-        if (!materiales.contains(material)) {
-            materiales.add(material);
-        }
+        materiales.removeIf(actual -> actual.esDelMaterial(material.codigoMaterial()));
+        materiales.add(material);
     }
 
     public void removerMaterial(MaterialRef material) {

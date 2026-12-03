@@ -41,7 +41,9 @@ class MaterialControllerTest {
               "existenciaInicial": 10,
               "stockMinimo": 5,
               "stockMaximo": 50,
-              "usoPrecauciones": "Mantener en lugar fresco"
+              "usoPrecauciones": "Mantener en lugar fresco",
+              "limiteEntregaPorEmpleado": 2,
+              "periodoLimiteDias": 30
             }
             """;
 
@@ -104,6 +106,24 @@ class MaterialControllerTest {
         assertEquals(Categoria.PINTURA, ultimoComando.categoria());
         assertEquals("19 L", ultimoComando.contenidoPresentacion());
         assertEquals(10, ultimoComando.existenciaInicial());
+        assertEquals(2, ultimoComando.limiteEntregaPorEmpleado());
+        assertEquals(30, ultimoComando.periodoLimiteDias());
+    }
+
+    @Test
+    void registrarSinLimiteDeEntregaResponde400ConLosCampos() throws Exception {
+        mockMvc.perform(post("/api/materiales")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(CUERPO_VALIDO
+                                .replace("\"limiteEntregaPorEmpleado\": 2,", "")
+                                .replace("\"periodoLimiteDias\": 30", "\"periodoLimiteDias\": 0")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos[?(@.campo == 'limiteEntregaPorEmpleado')]")
+                        .exists())
+                .andExpect(
+                        jsonPath("$.campos[?(@.campo == 'periodoLimiteDias')]").exists());
+
+        assertNull(ultimoComando);
     }
 
     @Test
@@ -185,8 +205,11 @@ class MaterialControllerTest {
                 "19 L",
                 Campus.OBREGON_NAINARI,
                 new BigDecimal("450.00"),
+                0,
                 5,
                 50,
-                null);
+                null,
+                4,
+                30);
     }
 }

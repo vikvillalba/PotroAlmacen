@@ -20,6 +20,8 @@ public record MaterialDetalleResponse(
         int stockMinimo,
         Integer stockMaximo,
         String usoPrecauciones,
+        int limiteEntregaPorEmpleado,
+        int periodoLimiteDias,
         String estado) {
 
     public static MaterialDetalleResponse de(Material m) {
@@ -39,6 +41,8 @@ public record MaterialDetalleResponse(
                 m.getStockMinimo(),
                 m.getStockMaximo(),
                 m.getUsoPrecauciones(),
+                m.getLimiteEntregaPorEmpleado(),
+                m.getPeriodoLimiteDias(),
                 estado(m));
     }
 

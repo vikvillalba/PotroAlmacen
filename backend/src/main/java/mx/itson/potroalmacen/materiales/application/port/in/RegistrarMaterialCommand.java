@@ -9,6 +9,9 @@ import mx.itson.potroalmacen.materiales.domain.UnidadMedida;
 /**
  * Comando que encapsula los datos requeridos para registrar un material
  * con su existencia inicial y parámetros de inventario para un campus específico.
+ *
+ * <p>{@code limiteEntregaPorEmpleado} y {@code periodoLimiteDias} son obligatorios: cuánto puede recibir un empleado
+ * del material dentro del periodo, en días. Si faltan, el dominio rechaza el registro.
  */
 public record RegistrarMaterialCommand(
         String codigo,
@@ -22,4 +25,6 @@ public record RegistrarMaterialCommand(
         int existenciaInicial,
         int stockMinimo,
         Integer stockMaximo,
-        String usoPrecauciones) {}
+        String usoPrecauciones,
+        Integer limiteEntregaPorEmpleado,
+        Integer periodoLimiteDias) {}
