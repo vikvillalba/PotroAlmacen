@@ -1,7 +1,6 @@
 package mx.itson.potroalmacen.salidas.domain;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -26,7 +25,7 @@ public final class Prestamo {
     private final LocalDate fechaDevolucionProyectada;
     private final String observaciones;
     private boolean firmaSolicitante;
-    private final List<Long> equipos;
+    private final List<EquipoRef> equipos;
 
     private Prestamo(
             Long id,
@@ -39,7 +38,7 @@ public final class Prestamo {
             LocalDate fechaDevolucionProyectada,
             String observaciones,
             boolean firmaSolicitante,
-            List<Long> equipos) {
+            List<EquipoRef> equipos) {
         this.id = id;
         this.folio = validarFolio(folio);
         this.empleadoId = validarId(empleadoId, "empleado");
@@ -65,7 +64,7 @@ public final class Prestamo {
             LocalDate fechaPrestamo,
             LocalDate fechaDevolucionProyectada,
             String observaciones,
-            List<Long> equipos) {
+            List<EquipoRef> equipos) {
         return new Prestamo(
                 null,
                 generarFolio(),
@@ -92,7 +91,7 @@ public final class Prestamo {
             LocalDate fechaDevolucionProyectada,
             String observaciones,
             boolean firmaSolicitante,
-            List<Long> equipos) {
+            List<EquipoRef> equipos) {
         if (id == null || id <= 0) {
             throw new PrestamoInvalidoException("El ID del préstamo persistido es obligatorio y debe ser positivo");
         }
@@ -184,22 +183,20 @@ public final class Prestamo {
         return limpio;
     }
 
-    private static List<Long> validarEquipos(List<Long> valores) {
+    private static List<EquipoRef> validarEquipos(List<EquipoRef> valores) {
         if (valores == null || valores.isEmpty()) {
             throw new PrestamoInvalidoException("El préstamo debe incluir al menos un equipo");
         }
-        List<Long> copia = new ArrayList<>(valores.size());
         Set<Long> idsUnicos = new HashSet<>();
-        for (Long equipoId : valores) {
-            if (equipoId == null || equipoId <= 0) {
-                throw new PrestamoInvalidoException("Cada equipo debe tener un ID positivo");
+        for (EquipoRef equipo : valores) {
+            if (equipo == null) {
+                throw new PrestamoInvalidoException("El préstamo no puede incluir una referencia de equipo nula");
             }
-            if (!idsUnicos.add(equipoId)) {
+            if (!idsUnicos.add(equipo.idEquipo())) {
                 throw new PrestamoInvalidoException("No se puede incluir el mismo equipo más de una vez");
             }
-            copia.add(equipoId);
         }
-        return copia;
+        return List.copyOf(valores);
     }
 
     private static String generarFolio() {
@@ -246,7 +243,7 @@ public final class Prestamo {
         return firmaSolicitante;
     }
 
-    public List<Long> getEquipos() {
+    public List<EquipoRef> getEquipos() {
         return Collections.unmodifiableList(equipos);
     }
 }
