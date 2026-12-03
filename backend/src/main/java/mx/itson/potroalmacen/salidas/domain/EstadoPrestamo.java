@@ -1,6 +1,5 @@
 package mx.itson.potroalmacen.salidas.domain;
 
-
 /**
  * Etapa de un préstamo. Un préstamo "vencido" no es un estado: es un ENTREGADO cuya fecha proyectada de devolución
  * ya pasó.
