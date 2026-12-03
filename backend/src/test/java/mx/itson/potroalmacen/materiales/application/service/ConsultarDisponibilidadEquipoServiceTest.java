@@ -81,5 +81,10 @@ class ConsultarDisponibilidadEquipoServiceTest {
         public List<Equipo> buscarDisponiblesPorCampus(Campus campus) {
             return equipos.stream().filter(e -> e.getCampus() == campus).toList();
         }
+
+        @Override
+        public Equipo guardar(Equipo equipo) {
+            throw new UnsupportedOperationException();
+        }
     }
 }

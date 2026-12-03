@@ -19,4 +19,10 @@ public interface EquipoRepositoryPort {
      * @return los equipos disponibles del campus, ordenados por nombre; vacía si no hay ninguno.
      */
     List<Equipo> buscarDisponiblesPorCampus(Campus campus);
+
+    /**
+     * @param equipo equipo con el estado nuevo.
+     * @return el equipo guardado.
+     */
+    Equipo guardar(Equipo equipo);
 }

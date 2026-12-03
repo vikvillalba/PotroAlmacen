@@ -87,4 +87,13 @@ public final class Equipo {
         }
         return limpio;
     }
+
+    public Equipo cambiarEstado(EstadoEquipo nuevoEstado) {
+        requerir(nuevoEstado, "estado");
+        if (nuevoEstado == estado) {
+            throw new EquipoInvalidoException(
+                    "El equipo " + numeroActivo + " ya está " + estado.getEtiqueta().toLowerCase());
+        }
+        return new Equipo(id, numeroActivo, nombre, categoria, campus, nuevoEstado);
+    }
 }
