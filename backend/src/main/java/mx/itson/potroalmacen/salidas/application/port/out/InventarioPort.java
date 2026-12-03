@@ -1,12 +1,15 @@
 package mx.itson.potroalmacen.salidas.application.port.out;
 
+import java.util.Optional;
+import mx.itson.potroalmacen.salidas.domain.EquipoRef;
 import mx.itson.potroalmacen.salidas.domain.MaterialRef;
 
 /**
  * Puerto de salida hacia el inventario.
  *
  * <p>El módulo Materiales es el dueño del inventario: el adaptador que lo implemente le pide registrar la salida, y
- * es Materiales quien verifica la existencia y la descuenta.
+ * es Materiales quien verifica la existencia y la descuenta. También es dueño de los equipos, así que aquí se consulta
+ * si un equipo se puede prestar.
  */
 public interface InventarioPort {
 
@@ -21,4 +24,15 @@ public interface InventarioPort {
      * @return la referencia del material entregado (código, nombre y cantidad).
      */
     MaterialRef registrarSalida(String codigoMaterial, int cantidad);
+
+    /**
+     * Consulta si un equipo está disponible para prestarse.
+     *
+     * <p>Materiales decide la disponibilidad según el estado del equipo; Salidas no depende de su clase de dominio.
+     *
+     * @param idEquipo id del equipo.
+     * @return la referencia del equipo (id, número de activo y nombre) si existe y está disponible; vacío si no existe
+     *     o ya está prestado.
+     */
+    Optional<EquipoRef> buscarEquipoDisponible(Long idEquipo);
 }

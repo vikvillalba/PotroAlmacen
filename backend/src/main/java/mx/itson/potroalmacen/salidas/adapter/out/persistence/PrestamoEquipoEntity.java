@@ -1,6 +1,5 @@
 package mx.itson.potroalmacen.salidas.adapter.out.persistence;
 
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;

@@ -1,0 +1,36 @@
+package mx.itson.potroalmacen.materiales.adapter.out.persistence;
+
+import java.util.List;
+import java.util.Optional;
+import mx.itson.potroalmacen.materiales.application.port.out.EquipoRepositoryPort;
+import mx.itson.potroalmacen.materiales.domain.Campus;
+import mx.itson.potroalmacen.materiales.domain.Equipo;
+import mx.itson.potroalmacen.materiales.domain.EstadoEquipo;
+import org.springframework.stereotype.Repository;
+
+/** Implementa {@link EquipoRepositoryPort} con JPA sobre la tabla {@code mat_equipo}. */
+@Repository
+public class EquipoPersistenceAdapter implements EquipoRepositoryPort {
+
+    private final SpringDataEquipoRepository repository;
+    private final EquipoMapper mapper;
+
+    public EquipoPersistenceAdapter(SpringDataEquipoRepository repository, EquipoMapper mapper) {
+        this.repository = repository;
+        this.mapper = mapper;
+    }
+
+    @Override
+    public Optional<Equipo> buscarPorId(Long id) {
+        if (id == null) return Optional.empty();
+        return repository.findById(id).map(mapper::toDomain);
+    }
+
+    @Override
+    public List<Equipo> buscarDisponiblesPorCampus(Campus campus) {
+        if (campus == null) return List.of();
+        return repository.findByCampusAndEstadoOrderByNombre(campus, EstadoEquipo.DISPONIBLE).stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
+}

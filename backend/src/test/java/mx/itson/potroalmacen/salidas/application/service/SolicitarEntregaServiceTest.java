@@ -22,6 +22,7 @@ import mx.itson.potroalmacen.salidas.application.port.out.PertenenciaAreaPort;
 import mx.itson.potroalmacen.salidas.application.port.out.PublicadorEventosPort;
 import mx.itson.potroalmacen.salidas.domain.Boleta;
 import mx.itson.potroalmacen.salidas.domain.EmpleadoRef;
+import mx.itson.potroalmacen.salidas.domain.EquipoRef;
 import mx.itson.potroalmacen.salidas.domain.EstadoBoleta;
 import mx.itson.potroalmacen.salidas.domain.MaterialRef;
 import mx.itson.potroalmacen.salidas.domain.exceptions.BoletaInvalidaException;
@@ -255,6 +256,11 @@ class SolicitarEntregaServiceTest {
             existencias.put(codigoMaterial, existencia - cantidad);
             salidas.add(codigoMaterial);
             return new MaterialRef(codigoMaterial, "Material " + codigoMaterial, cantidad);
+        }
+
+        @Override
+        public Optional<EquipoRef> buscarEquipoDisponible(Long idEquipo) {
+            return Optional.empty();
         }
     }
 
