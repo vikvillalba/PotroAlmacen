@@ -29,6 +29,6 @@ public record SolicitudPrestamoCommand(
         equipos = List.copyOf(equipos);
     }
 
-    /** Datos de referencia del equipo que se incluye en la solicitud de préstamo. */
-    public record EquipoSolicitado(Long idEquipo, String numeroActivo, String nombre) {}
+    /** Referencia al equipo solicitado. Sus datos se consultan en el módulo Materiales. */
+    public record EquipoSolicitado(Long idEquipo) {}
 }
