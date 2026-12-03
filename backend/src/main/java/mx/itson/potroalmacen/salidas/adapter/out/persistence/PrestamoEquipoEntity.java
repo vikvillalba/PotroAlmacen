@@ -13,9 +13,9 @@ import jakarta.persistence.Table;
 /**
  * Tabla {@code pre_prestamo_equipo}: un equipo incluido en un préstamo.
  *
- * <p>El equipo es del módulo Materiales: solo se guarda su id, que en la base de datos es FK hacia {@code mat_equipo}.
- * No hay relación JPA hacia la entidad de Materiales; el nombre, el número de activo y la disponibilidad se consultan
- * a Materiales por su puerto.
+ * <p>El equipo es del módulo Materiales: se guarda su id (en la base de datos es FK hacia {@code mat_equipo}) y una
+ * copia de su número de activo y nombre al momento del préstamo. No hay relación JPA hacia la entidad de Materiales;
+ * la disponibilidad del equipo se consulta a Materiales por su puerto.
  */
 @Entity
 @Table(name = "pre_prestamo_equipo")
@@ -32,12 +32,20 @@ public class PrestamoEquipoEntity {
     @Column(name = "equipo_id", nullable = false)
     private Long equipoId;
 
+    @Column(name = "numero_activo", nullable = false, length = 30)
+    private String numeroActivo;
+
+    @Column(name = "nombre_equipo", nullable = false, length = 500)
+    private String nombreEquipo;
+
     protected PrestamoEquipoEntity() {
         // Requerido por JPA.
     }
 
-    public PrestamoEquipoEntity(Long equipoId) {
+    public PrestamoEquipoEntity(Long equipoId, String numeroActivo, String nombreEquipo) {
         this.equipoId = equipoId;
+        this.numeroActivo = numeroActivo;
+        this.nombreEquipo = nombreEquipo;
     }
 
     public Long getId() {
@@ -58,5 +66,21 @@ public class PrestamoEquipoEntity {
 
     public void setEquipoId(Long equipoId) {
         this.equipoId = equipoId;
+    }
+
+    public String getNumeroActivo() {
+        return numeroActivo;
+    }
+
+    public void setNumeroActivo(String numeroActivo) {
+        this.numeroActivo = numeroActivo;
+    }
+
+    public String getNombreEquipo() {
+        return nombreEquipo;
+    }
+
+    public void setNombreEquipo(String nombreEquipo) {
+        this.nombreEquipo = nombreEquipo;
     }
 }
