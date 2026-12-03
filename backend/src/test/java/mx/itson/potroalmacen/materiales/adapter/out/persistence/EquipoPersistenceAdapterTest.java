@@ -59,6 +59,18 @@ class EquipoPersistenceAdapterTest {
         assertThat(disponibles).extracting(Equipo::getNombre).isSorted();
     }
 
+    @Test
+    void debeGuardarElNuevoEstadoDelEquipo() {
+        EquipoEntity guardado =
+                repository.saveAndFlush(entity("ACT-TC-020", "Taladro TC", Campus.values()[0], EstadoEquipo.DISPONIBLE));
+        Equipo equipo = persistenceAdapter.buscarPorId(guardado.getId()).orElseThrow();
+
+        Equipo resultado = persistenceAdapter.guardar(equipo.cambiarEstado(EstadoEquipo.PRESTADO));
+
+        assertThat(resultado.getEstado()).isEqualTo(EstadoEquipo.PRESTADO);
+        assertThat(repository.findById(guardado.getId()).orElseThrow().getEstado()).isEqualTo(EstadoEquipo.PRESTADO);
+    }
+
     private static EquipoEntity entity(String activo, String nombre, Campus campus, EstadoEquipo estado) {
         EquipoEntity entity = new EquipoEntity();
         entity.setNumeroActivo(activo);

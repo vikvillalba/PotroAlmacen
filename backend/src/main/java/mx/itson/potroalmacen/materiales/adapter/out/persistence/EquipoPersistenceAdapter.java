@@ -7,6 +7,9 @@ import mx.itson.potroalmacen.materiales.domain.Campus;
 import mx.itson.potroalmacen.materiales.domain.Equipo;
 import mx.itson.potroalmacen.materiales.domain.EstadoEquipo;
 import org.springframework.stereotype.Repository;
+import mx.itson.potroalmacen.materiales.domain.exceptions.EquipoModificadoConcurrentementeException;
+import mx.itson.potroalmacen.materiales.domain.exceptions.EquipoNoEncontradoException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 /** Implementa {@link EquipoRepositoryPort} con JPA sobre la tabla {@code mat_equipo}. */
 @Repository
@@ -32,5 +35,19 @@ public class EquipoPersistenceAdapter implements EquipoRepositoryPort {
         return repository.findByCampusAndEstadoOrderByNombre(campus, EstadoEquipo.DISPONIBLE).stream()
                 .map(mapper::toDomain)
                 .toList();
+    }
+
+    @Override
+    public Equipo guardar(Equipo equipo) {
+        EquipoEntity entity = repository
+                .findById(equipo.getId())
+                .orElseThrow(() -> new EquipoNoEncontradoException(equipo.getId()));
+        entity.setEstado(equipo.getEstado());
+        try {
+            // saveAndFlush para que el conflicto salga aquí y no hasta el commit.
+            return mapper.toDomain(repository.saveAndFlush(entity));
+        } catch (ObjectOptimisticLockingFailureException ex) {
+            throw new EquipoModificadoConcurrentementeException(equipo.getId());
+        }
     }
 }
