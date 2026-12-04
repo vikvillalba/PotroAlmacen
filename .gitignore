@@ -1,5 +1,6 @@
 # IDE
 .idea/
+.junie/
 
 # Variables de entorno
 .env
