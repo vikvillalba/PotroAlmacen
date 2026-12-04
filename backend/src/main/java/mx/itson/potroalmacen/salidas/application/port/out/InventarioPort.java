@@ -42,4 +42,13 @@ public interface InventarioPort {
      * @param idEquipo id del equipo.
      */
     void marcarDisponible(Long idEquipo);
+
+    /**
+     * Marca como prestado un equipo que se entrega.
+     *
+     * <p>Si el equipo no existe o no puede pasar a prestado, se propaga la excepción que lanza el módulo Materiales.
+     *
+     * @param idEquipo id del equipo.
+     */
+    void marcarPrestado(Long idEquipo);
 }
