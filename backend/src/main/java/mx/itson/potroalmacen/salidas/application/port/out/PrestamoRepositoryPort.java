@@ -1,5 +1,6 @@
 package mx.itson.potroalmacen.salidas.application.port.out;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import mx.itson.potroalmacen.salidas.domain.Prestamo;
@@ -30,4 +31,14 @@ public interface PrestamoRepositoryPort {
      * @return lista de préstamos.
      */
     List<Prestamo> listarTodos();
+
+    /**
+     * Busca los préstamos vencidos de un empleado: los que ya se entregaron, siguen sin devolverse y cuya fecha
+     * proyectada de devolución es anterior a {@code hoy}. Un préstamo que vence hoy todavía no está vencido.
+     *
+     * @param empleadoId id del empleado que solicitó el préstamo.
+     * @param hoy fecha contra la que se compara la fecha proyectada de devolución.
+     * @return los préstamos vencidos del empleado; vacía si no tiene ninguno.
+     */
+    List<Prestamo> buscarVencidosPorEmpleado(Long empleadoId, LocalDate hoy);
 }

@@ -6,10 +6,10 @@ import mx.itson.potroalmacen.materiales.application.port.out.EquipoRepositoryPor
 import mx.itson.potroalmacen.materiales.domain.Campus;
 import mx.itson.potroalmacen.materiales.domain.Equipo;
 import mx.itson.potroalmacen.materiales.domain.EstadoEquipo;
-import org.springframework.stereotype.Repository;
 import mx.itson.potroalmacen.materiales.domain.exceptions.EquipoModificadoConcurrentementeException;
 import mx.itson.potroalmacen.materiales.domain.exceptions.EquipoNoEncontradoException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.stereotype.Repository;
 
 /** Implementa {@link EquipoRepositoryPort} con JPA sobre la tabla {@code mat_equipo}. */
 @Repository
@@ -39,9 +39,8 @@ public class EquipoPersistenceAdapter implements EquipoRepositoryPort {
 
     @Override
     public Equipo guardar(Equipo equipo) {
-        EquipoEntity entity = repository
-                .findById(equipo.getId())
-                .orElseThrow(() -> new EquipoNoEncontradoException(equipo.getId()));
+        EquipoEntity entity =
+                repository.findById(equipo.getId()).orElseThrow(() -> new EquipoNoEncontradoException(equipo.getId()));
         entity.setEstado(equipo.getEstado());
         try {
             // saveAndFlush para que el conflicto salga aquí y no hasta el commit.

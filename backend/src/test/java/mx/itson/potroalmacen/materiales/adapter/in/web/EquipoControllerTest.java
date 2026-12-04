@@ -76,7 +76,6 @@ class EquipoControllerTest {
 
     @Test
     void respondeBadRequestSiElCampusNoExiste() throws Exception {
-        mockMvc.perform(get("/api/materiales/equipos").param("campus", "MARTE"))
-                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/materiales/equipos").param("campus", "MARTE")).andExpect(status().isBadRequest());
     }
 }
