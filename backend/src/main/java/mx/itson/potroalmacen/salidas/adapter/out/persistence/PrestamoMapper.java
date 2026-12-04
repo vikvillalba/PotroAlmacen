@@ -20,8 +20,7 @@ public class PrestamoMapper {
         actualizar(entity, domain);
 
         for (EquipoRef equipo : domain.getEquipos()) {
-            entity.agregarEquipo(
-                    new PrestamoEquipoEntity(equipo.idEquipo(), equipo.numeroActivo(), equipo.nombre()));
+            entity.agregarEquipo(new PrestamoEquipoEntity(equipo.idEquipo(), equipo.numeroActivo(), equipo.nombre()));
         }
         return entity;
     }

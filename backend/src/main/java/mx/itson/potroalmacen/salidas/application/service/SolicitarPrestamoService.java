@@ -11,7 +11,6 @@ import mx.itson.potroalmacen.salidas.application.port.out.InventarioPort;
 import mx.itson.potroalmacen.salidas.application.port.out.PertenenciaAreaPort;
 import mx.itson.potroalmacen.salidas.application.port.out.PrestamoRepositoryPort;
 import mx.itson.potroalmacen.salidas.domain.EquipoRef;
-import mx.itson.potroalmacen.salidas.domain.EstadoPrestamo;
 import mx.itson.potroalmacen.salidas.domain.Prestamo;
 import mx.itson.potroalmacen.salidas.domain.exceptions.EmpleadoNoEncontradoException;
 import mx.itson.potroalmacen.salidas.domain.exceptions.EmpleadoNoPerteneceAreaException;
@@ -57,8 +56,8 @@ public class SolicitarPrestamoService implements SolicitarPrestamoUseCase {
     public Prestamo solicitar(SolicitudPrestamoCommand comando) {
         Objects.requireNonNull(comando, "El comando no puede ser nulo");
 
-        validarEmpleado(comando.empleadoId());
-        validarEmpleado(comando.autorizoId());
+        validarEmpleadoActivo(comando.empleadoId());
+        validarEmpleadoActivo(comando.autorizoId());
         validarSinPrestamosVencidos(comando.empleadoId());
         validarPertenenciaArea(comando.empleadoId(), comando.areaId());
 
@@ -87,20 +86,20 @@ public class SolicitarPrestamoService implements SolicitarPrestamoUseCase {
             return;
         }
 
-        LocalDate hoy = LocalDate.now(reloj);
-        boolean tienePrestamoVencido = prestamos.listarTodos().stream()
-                .anyMatch(prestamo -> prestamo.getEmpleadoId().equals(idEmpleado)
-                        && prestamo.getEstado() == EstadoPrestamo.ENTREGADO
-                        && prestamo.getFechaDevolucionProyectada().isBefore(hoy));
-
-        if (tienePrestamoVencido) {
+        if (!prestamos
+                .buscarVencidosPorEmpleado(idEmpleado, LocalDate.now(reloj))
+                .isEmpty()) {
             throw new PrestamoInvalidoException(
                     "El empleado " + idEmpleado + " tiene un préstamo vencido pendiente de devolución.");
         }
     }
 
-    /** Consulta también el estado activo: el adaptador de Personal rechaza empleados inactivos. */
-    private void validarEmpleado(Long idEmpleado) {
+    /**
+     * Valida que el empleado exista y esté activo. La consulta pasa por {@link EmpleadoConsultaPort}, cuyo adaptador
+     * rechaza con {@code EmpleadoInactivoException} a los empleados inactivos; si no existe, se lanza {@link
+     * EmpleadoNoEncontradoException}. Se usa con quien solicita y con quien autoriza.
+     */
+    private void validarEmpleadoActivo(Long idEmpleado) {
         Integer id = idEmpleadoComoEntero(idEmpleado, "empleado");
         if (id != null) {
             empleados.buscarPorId(id).orElseThrow(() -> new EmpleadoNoEncontradoException(id));

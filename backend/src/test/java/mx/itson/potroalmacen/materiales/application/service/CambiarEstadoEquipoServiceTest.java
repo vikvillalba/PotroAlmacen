@@ -37,7 +37,8 @@ class CambiarEstadoEquipoServiceTest {
     void prestar() {
         servicio.cambiarEstado(new CambiarEstadoEquipoCommand(1L, Estado.PRESTADO));
 
-        assertEquals(EstadoEquipo.PRESTADO, repositorio.buscarPorId(1L).orElseThrow().getEstado());
+        assertEquals(
+                EstadoEquipo.PRESTADO, repositorio.buscarPorId(1L).orElseThrow().getEstado());
     }
 
     @Test
@@ -45,7 +46,9 @@ class CambiarEstadoEquipoServiceTest {
     void liberar() {
         servicio.cambiarEstado(new CambiarEstadoEquipoCommand(2L, Estado.DISPONIBLE));
 
-        assertEquals(EstadoEquipo.DISPONIBLE, repositorio.buscarPorId(2L).orElseThrow().getEstado());
+        assertEquals(
+                EstadoEquipo.DISPONIBLE,
+                repositorio.buscarPorId(2L).orElseThrow().getEstado());
     }
 
     @Test
@@ -56,7 +59,8 @@ class CambiarEstadoEquipoServiceTest {
                 () -> servicio.cambiarEstado(new CambiarEstadoEquipoCommand(2L, Estado.PRESTADO)));
 
         assertEquals(0, repositorio.guardados);
-        assertEquals(EstadoEquipo.PRESTADO, repositorio.buscarPorId(2L).orElseThrow().getEstado());
+        assertEquals(
+                EstadoEquipo.PRESTADO, repositorio.buscarPorId(2L).orElseThrow().getEstado());
     }
 
     @Test
@@ -74,8 +78,7 @@ class CambiarEstadoEquipoServiceTest {
                 EquipoInvalidoException.class,
                 () -> servicio.cambiarEstado(new CambiarEstadoEquipoCommand(null, Estado.PRESTADO)));
         assertThrows(
-                EquipoInvalidoException.class,
-                () -> servicio.cambiarEstado(new CambiarEstadoEquipoCommand(1L, null)));
+                EquipoInvalidoException.class, () -> servicio.cambiarEstado(new CambiarEstadoEquipoCommand(1L, null)));
         assertThrows(EquipoInvalidoException.class, () -> servicio.cambiarEstado(null));
     }
 

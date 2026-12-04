@@ -223,5 +223,14 @@ class SolicitarPrestamoServiceTest {
             resultado.addAll(guardados);
             return List.copyOf(resultado);
         }
+
+        @Override
+        public List<Prestamo> buscarVencidosPorEmpleado(Long empleadoId, LocalDate hoy) {
+            return listarTodos().stream()
+                    .filter(prestamo -> prestamo.getEmpleadoId().equals(empleadoId)
+                            && prestamo.getEstado() == EstadoPrestamo.ENTREGADO
+                            && prestamo.getFechaDevolucionProyectada().isBefore(hoy))
+                    .toList();
+        }
     }
 }

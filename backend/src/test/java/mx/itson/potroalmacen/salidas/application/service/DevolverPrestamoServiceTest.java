@@ -138,5 +138,10 @@ class DevolverPrestamoServiceTest {
         public List<Prestamo> listarTodos() {
             return List.copyOf(guardados);
         }
+
+        @Override
+        public List<Prestamo> buscarVencidosPorEmpleado(Long empleadoId, LocalDate hoy) {
+            return List.of();
+        }
     }
 }
