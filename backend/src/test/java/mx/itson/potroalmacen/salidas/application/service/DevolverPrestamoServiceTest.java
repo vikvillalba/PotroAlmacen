@@ -116,6 +116,11 @@ class DevolverPrestamoServiceTest {
         public void marcarDisponible(Long idEquipo) {
             liberados.add(idEquipo);
         }
+
+        @Override
+        public void marcarPrestado(Long idEquipo) {
+            throw new UnsupportedOperationException("Esta prueba no presta equipos.");
+        }
     }
 
     private static final class FakePrestamoRepository implements PrestamoRepositoryPort {
