@@ -1,5 +1,7 @@
 package mx.itson.potroalmacen.salidas.application.service;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import mx.itson.potroalmacen.salidas.application.port.in.SolicitarPrestamoUseCase;
@@ -9,10 +11,12 @@ import mx.itson.potroalmacen.salidas.application.port.out.InventarioPort;
 import mx.itson.potroalmacen.salidas.application.port.out.PertenenciaAreaPort;
 import mx.itson.potroalmacen.salidas.application.port.out.PrestamoRepositoryPort;
 import mx.itson.potroalmacen.salidas.domain.EquipoRef;
+import mx.itson.potroalmacen.salidas.domain.EstadoPrestamo;
 import mx.itson.potroalmacen.salidas.domain.Prestamo;
 import mx.itson.potroalmacen.salidas.domain.exceptions.EmpleadoNoEncontradoException;
 import mx.itson.potroalmacen.salidas.domain.exceptions.EmpleadoNoPerteneceAreaException;
 import mx.itson.potroalmacen.salidas.domain.exceptions.PrestamoInvalidoException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,16 +29,28 @@ public class SolicitarPrestamoService implements SolicitarPrestamoUseCase {
     private final InventarioPort inventario;
     private final EmpleadoConsultaPort empleados;
     private final PertenenciaAreaPort pertenenciaArea;
+    private final Clock reloj;
 
+    @Autowired
     public SolicitarPrestamoService(
             PrestamoRepositoryPort prestamos,
             InventarioPort inventario,
             EmpleadoConsultaPort empleados,
             PertenenciaAreaPort pertenenciaArea) {
+        this(prestamos, inventario, empleados, pertenenciaArea, Clock.systemDefaultZone());
+    }
+
+    SolicitarPrestamoService(
+            PrestamoRepositoryPort prestamos,
+            InventarioPort inventario,
+            EmpleadoConsultaPort empleados,
+            PertenenciaAreaPort pertenenciaArea,
+            Clock reloj) {
         this.prestamos = Objects.requireNonNull(prestamos, "prestamos es obligatorio");
         this.inventario = Objects.requireNonNull(inventario, "inventario es obligatorio");
         this.empleados = Objects.requireNonNull(empleados, "empleados es obligatorio");
         this.pertenenciaArea = Objects.requireNonNull(pertenenciaArea, "pertenenciaArea es obligatorio");
+        this.reloj = Objects.requireNonNull(reloj, "reloj es obligatorio");
     }
 
     @Override
@@ -43,6 +59,7 @@ public class SolicitarPrestamoService implements SolicitarPrestamoUseCase {
 
         validarEmpleado(comando.empleadoId());
         validarEmpleado(comando.autorizoId());
+        validarSinPrestamosVencidos(comando.empleadoId());
         validarPertenenciaArea(comando.empleadoId(), comando.areaId());
 
         List<EquipoRef> equipos = comando.equipos().stream()
@@ -62,6 +79,24 @@ public class SolicitarPrestamoService implements SolicitarPrestamoUseCase {
                 equipos);
 
         return prestamos.guardar(solicitud);
+    }
+
+    /** Rechaza solicitudes si el empleado conserva algún préstamo entregado cuyo plazo ya venció. */
+    private void validarSinPrestamosVencidos(Long idEmpleado) {
+        if (idEmpleado == null || idEmpleado <= 0) {
+            return;
+        }
+
+        LocalDate hoy = LocalDate.now(reloj);
+        boolean tienePrestamoVencido = prestamos.listarTodos().stream()
+                .anyMatch(prestamo -> prestamo.getEmpleadoId().equals(idEmpleado)
+                        && prestamo.getEstado() == EstadoPrestamo.ENTREGADO
+                        && prestamo.getFechaDevolucionProyectada().isBefore(hoy));
+
+        if (tienePrestamoVencido) {
+            throw new PrestamoInvalidoException(
+                    "El empleado " + idEmpleado + " tiene un préstamo vencido pendiente de devolución.");
+        }
     }
 
     /** Consulta también el estado activo: el adaptador de Personal rechaza empleados inactivos. */
