@@ -35,4 +35,11 @@ public interface InventarioPort {
      *     o ya está prestado.
      */
     Optional<EquipoRef> buscarEquipoDisponible(Long idEquipo);
+
+    /**
+     * Marca como disponible un equipo que se devuelve.
+     *
+     * @param idEquipo id del equipo.
+     */
+    void marcarDisponible(Long idEquipo);
 }

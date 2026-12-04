@@ -262,6 +262,11 @@ class SolicitarEntregaServiceTest {
         public Optional<EquipoRef> buscarEquipoDisponible(Long idEquipo) {
             return Optional.empty();
         }
+
+        @Override
+        public void marcarDisponible(Long idEquipo) {
+            throw new UnsupportedOperationException("Esta prueba no libera equipos.");
+        }
     }
 
     private static final class FakeBoletaRepository implements BoletaRepositoryPort {

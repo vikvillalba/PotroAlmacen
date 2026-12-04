@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
+import mx.itson.potroalmacen.materiales.application.port.in.CambiarEstadoEquipoCommand;
+import mx.itson.potroalmacen.materiales.application.port.in.CambiarEstadoEquipoUseCase;
 import mx.itson.potroalmacen.materiales.application.port.in.ConsultarDisponibilidadEquipoUseCase;
 import mx.itson.potroalmacen.materiales.application.port.in.EquipoDisponible;
 import mx.itson.potroalmacen.materiales.application.port.in.RegistrarSalidaMaterialUseCase;
@@ -16,6 +19,9 @@ import org.junit.jupiter.api.Test;
 
 class InventarioAdapterTest {
 
+    private static final CambiarEstadoEquipoUseCase SIN_CAMBIOS = comando -> {
+        throw new AssertionError("no se esperaba cambiar el estado del equipo");
+    };
     private static final ConsultarDisponibilidadEquipoUseCase SIN_EQUIPOS = equipos(Optional.empty());
     private static final RegistrarSalidaMaterialUseCase SIN_SALIDAS = (codigo, cantidad) -> {
         throw new AssertionError("no se esperaba registrar salidas");
@@ -26,7 +32,8 @@ class InventarioAdapterTest {
     void registrarSalida_conviertePorReferencia() {
         InventarioAdapter adapter = new InventarioAdapter(
                 (codigo, cantidad) -> new SalidaRegistrada(codigo.trim().toUpperCase(), "Cloro", cantidad),
-                SIN_EQUIPOS);
+                SIN_EQUIPOS,
+                SIN_CAMBIOS);
 
         assertEquals(new MaterialRef("LIM-001", "Cloro", 3), adapter.registrarSalida("lim-001", 3));
     }
@@ -39,7 +46,8 @@ class InventarioAdapterTest {
                 (codigo, cantidad) -> {
                     throw error;
                 },
-                SIN_EQUIPOS);
+                SIN_EQUIPOS,
+                SIN_CAMBIOS);
 
         assertSame(error, assertThrows(IllegalStateException.class, () -> adapter.registrarSalida("LIM-001", 1)));
     }
@@ -48,7 +56,7 @@ class InventarioAdapterTest {
     @DisplayName("Convierte el equipo disponible de Materiales a la referencia de Salidas")
     void buscarEquipoDisponible_conviertePorReferencia() {
         InventarioAdapter adapter = new InventarioAdapter(
-                SIN_SALIDAS, equipos(Optional.of(new EquipoDisponible(7L, "ACT-001", "Aspiradora"))));
+                SIN_SALIDAS, equipos(Optional.of(new EquipoDisponible(7L, "ACT-001", "Aspiradora"))), SIN_CAMBIOS);
 
         assertEquals(Optional.of(new EquipoRef(7L, "ACT-001", "Aspiradora")), adapter.buscarEquipoDisponible(7L));
     }
@@ -56,9 +64,33 @@ class InventarioAdapterTest {
     @Test
     @DisplayName("Si Materiales no tiene el equipo disponible, devuelve vacío")
     void buscarEquipoDisponible_noDisponible() {
-        InventarioAdapter adapter = new InventarioAdapter(SIN_SALIDAS, SIN_EQUIPOS);
+        InventarioAdapter adapter = new InventarioAdapter(SIN_SALIDAS, SIN_EQUIPOS, SIN_CAMBIOS);
 
         assertTrue(adapter.buscarEquipoDisponible(7L).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Solicita a Materiales marcar disponible el equipo recibido")
+    void marcarDisponible_delegaIdYEstado() {
+        AtomicReference<CambiarEstadoEquipoCommand> comandoRecibido = new AtomicReference<>();
+        InventarioAdapter adapter = new InventarioAdapter(SIN_SALIDAS, SIN_EQUIPOS, comandoRecibido::set);
+
+        adapter.marcarDisponible(7L);
+
+        assertEquals(
+                new CambiarEstadoEquipoCommand(7L, CambiarEstadoEquipoCommand.Estado.DISPONIBLE),
+                comandoRecibido.get());
+    }
+
+    @Test
+    @DisplayName("Propaga los errores de Materiales al liberar el equipo")
+    void marcarDisponible_propagaExcepciones() {
+        RuntimeException error = new IllegalStateException("equipo no encontrado");
+        InventarioAdapter adapter = new InventarioAdapter(SIN_SALIDAS, SIN_EQUIPOS, comando -> {
+            throw error;
+        });
+
+        assertSame(error, assertThrows(IllegalStateException.class, () -> adapter.marcarDisponible(7L)));
     }
 
     /** Materiales falso que siempre responde el mismo equipo. */

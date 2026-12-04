@@ -192,6 +192,11 @@ class SolicitarPrestamoServiceTest {
             consultas++;
             return disponibilidad;
         }
+
+        @Override
+        public void marcarDisponible(Long idEquipo) {
+            throw new UnsupportedOperationException("Esta prueba no libera equipos.");
+        }
     }
 
     private static final class FakePrestamoRepository implements PrestamoRepositoryPort {
