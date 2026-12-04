@@ -93,6 +93,18 @@ class InventarioAdapterTest {
         assertSame(error, assertThrows(IllegalStateException.class, () -> adapter.marcarDisponible(7L)));
     }
 
+    @Test
+    @DisplayName("Solicita a Materiales marcar prestado el equipo entregado")
+    void marcarPrestado_delegaIdYEstado() {
+        AtomicReference<CambiarEstadoEquipoCommand> comandoRecibido = new AtomicReference<>();
+        InventarioAdapter adapter = new InventarioAdapter(SIN_SALIDAS, SIN_EQUIPOS, comandoRecibido::set);
+
+        adapter.marcarPrestado(7L);
+
+        assertEquals(
+                new CambiarEstadoEquipoCommand(7L, CambiarEstadoEquipoCommand.Estado.PRESTADO), comandoRecibido.get());
+    }
+
     /** Materiales falso que siempre responde el mismo equipo. */
     private static ConsultarDisponibilidadEquipoUseCase equipos(Optional<EquipoDisponible> respuesta) {
         return new ConsultarDisponibilidadEquipoUseCase() {

@@ -180,5 +180,10 @@ class DevolverPrestamoAtomicidadTest {
             cambiarEstadoEquipo.cambiarEstado(
                     new CambiarEstadoEquipoCommand(idEquipo, CambiarEstadoEquipoCommand.Estado.DISPONIBLE));
         }
+
+        @Override
+        public void marcarPrestado(Long idEquipo) {
+            throw new UnsupportedOperationException("Esta prueba no presta equipos.");
+        }
     }
 }
