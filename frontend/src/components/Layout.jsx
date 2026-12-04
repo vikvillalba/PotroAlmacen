@@ -3,7 +3,7 @@ import { Box, Wrench, Shield, Bell, ChevronDown, ChevronRight, ChevronLeft } fro
 
 const TABS = [
   { id: 'servicios', label: 'Servicios Generales', icon: Box, to: '/' },
-  { id: 'mantenimiento', label: 'Mantenimiento', icon: Wrench },
+  { id: 'mantenimiento', label: 'Mantenimiento', icon: Wrench, to: '/mantenimiento' },
   { id: 'admin', label: 'Administración', icon: Shield, to: '/admin' },
 ]
 
