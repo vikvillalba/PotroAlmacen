@@ -52,4 +52,10 @@ public class InventarioAdapter implements InventarioPort {
         cambiarEstadoEquipo.cambiarEstado(
                 new CambiarEstadoEquipoCommand(idEquipo, CambiarEstadoEquipoCommand.Estado.DISPONIBLE));
     }
+
+    @Override
+    public void marcarPrestado(Long idEquipo) {
+        cambiarEstadoEquipo.cambiarEstado(
+                new CambiarEstadoEquipoCommand(idEquipo, CambiarEstadoEquipoCommand.Estado.PRESTADO));
+    }
 }
