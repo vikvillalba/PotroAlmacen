@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -27,11 +29,12 @@ import org.junit.jupiter.api.Test;
 
 class SolicitarPrestamoServiceTest {
 
-    private static final int ID_EMPLEADO = 1;
-    private static final int ID_AUTORIZADOR = 2;
-    private static final int ID_AREA = 10;
+    private static final Long ID_EMPLEADO = 1L;
+    private static final Long ID_AUTORIZADOR = 2L;
+    private static final Long ID_AREA = 10L;
     private static final Long ID_EQUIPO = 100L;
     private static final EquipoRef EQUIPO = new EquipoRef(ID_EQUIPO, "ACT-100", "Taladro");
+    private static final LocalDate HOY = LocalDate.of(2026, 12, 4);
 
     private final FakePrestamoRepository prestamos = new FakePrestamoRepository();
     private final FakeInventario inventario = new FakeInventario();
@@ -40,19 +43,35 @@ class SolicitarPrestamoServiceTest {
 
     @BeforeEach
     void setUp() {
+        prestamos.existentes.clear();
         prestamos.guardados.clear();
         inventario.disponibilidad = Optional.of(EQUIPO);
         inventario.consultas = 0;
         empleadoPerteneceAlArea = true;
 
-        EmpleadoConsultaPort empleados = id -> Optional.ofNullable(Map.of(
-                        ID_EMPLEADO, new EmpleadoRef(ID_EMPLEADO, "María López", "Técnica"),
-                        ID_AUTORIZADOR, new EmpleadoRef(ID_AUTORIZADOR, "José Ramírez", "Coordinador"))
-                .get(id));
-        PertenenciaAreaPort pertenencia =
-                (idEmpleado, idArea) -> empleadoPerteneceAlArea && idEmpleado == ID_EMPLEADO && idArea == ID_AREA;
+        EmpleadoConsultaPort empleados = id -> {
+            if (id == null) {
+                return Optional.empty();
+            }
+            Integer clave = id instanceof Number n ? n.intValue() : null;
+            return Optional.ofNullable(Map.of(
+                            ID_EMPLEADO.intValue(), new EmpleadoRef(ID_EMPLEADO.intValue(), "María López", "Técnica"),
+                            ID_AUTORIZADOR.intValue(),
+                                    new EmpleadoRef(ID_AUTORIZADOR.intValue(), "José Ramírez", "Coordinador"))
+                    .get(clave));
+        };
+        PertenenciaAreaPort pertenencia = (idEmpleado, idArea) -> empleadoPerteneceAlArea
+                && idEmpleado != null
+                && idArea != null
+                && ((Number) idEmpleado).longValue() == ID_EMPLEADO
+                && ((Number) idArea).longValue() == ID_AREA;
 
-        servicio = new SolicitarPrestamoService(prestamos, inventario, empleados, pertenencia);
+        servicio = new SolicitarPrestamoService(
+                prestamos,
+                inventario,
+                empleados,
+                pertenencia,
+                Clock.fixed(HOY.atStartOfDay().toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
     }
 
     @Test
@@ -62,9 +81,9 @@ class SolicitarPrestamoServiceTest {
         assertEquals(1, prestamos.guardados.size());
         assertEquals(1L, resultado.getId());
         assertEquals("PRE-TEST-1", resultado.getFolio());
-        assertEquals((long) ID_EMPLEADO, resultado.getEmpleadoId());
-        assertEquals((long) ID_AUTORIZADOR, resultado.getAutorizoId());
-        assertEquals((long) ID_AREA, resultado.getAreaId());
+        assertEquals(ID_EMPLEADO, resultado.getEmpleadoId());
+        assertEquals(ID_AUTORIZADOR, resultado.getAutorizoId());
+        assertEquals(ID_AREA, resultado.getAreaId());
         assertEquals(EstadoPrestamo.SOLICITADO, resultado.getEstado());
         assertEquals(List.of(EQUIPO), resultado.getEquipos());
         assertEquals(1, inventario.consultas);
@@ -90,15 +109,73 @@ class SolicitarPrestamoServiceTest {
         assertTrue(prestamos.guardados.isEmpty());
     }
 
+    @Test
+    void solicitarConPrestamoEntregadoVencidoDelEmpleadoSeRechazaAntesDeConsultarEquipos() {
+        prestamos.existentes.add(
+                prestamoExistente(ID_EMPLEADO, EstadoPrestamo.ENTREGADO, HOY.minusDays(1), "PRE-VENCIDO"));
+
+        assertThrows(PrestamoInvalidoException.class, () -> servicio.solicitar(comandoValido()));
+
+        assertEquals(0, inventario.consultas);
+        assertTrue(prestamos.guardados.isEmpty());
+    }
+
+    @Test
+    void solicitarConPrestamoDevueltoAunqueSuFechaHayaPasadoSePermite() {
+        prestamos.existentes.add(
+                prestamoExistente(ID_EMPLEADO, EstadoPrestamo.DEVUELTO, HOY.minusDays(1), "PRE-DEVUELTO"));
+
+        Prestamo resultado = servicio.solicitar(comandoValido());
+
+        assertEquals(1, prestamos.guardados.size());
+        assertEquals(EstadoPrestamo.SOLICITADO, resultado.getEstado());
+    }
+
+    @Test
+    void solicitarConPrestamoEntregadoConDevolucionProyectadaParaHoySePermite() {
+        prestamos.existentes.add(prestamoExistente(ID_EMPLEADO, EstadoPrestamo.ENTREGADO, HOY, "PRE-VENCE-HOY"));
+
+        Prestamo resultado = servicio.solicitar(comandoValido());
+
+        assertEquals(1, prestamos.guardados.size());
+        assertEquals(EstadoPrestamo.SOLICITADO, resultado.getEstado());
+    }
+
+    @Test
+    void solicitarNoSeBloqueaPorPrestamoVencidoDeOtroEmpleado() {
+        prestamos.existentes.add(prestamoExistente(99L, EstadoPrestamo.ENTREGADO, HOY.minusDays(1), "PRE-OTRO"));
+
+        Prestamo resultado = servicio.solicitar(comandoValido());
+
+        assertEquals(1, prestamos.guardados.size());
+        assertEquals(EstadoPrestamo.SOLICITADO, resultado.getEstado());
+    }
+
     private static SolicitudPrestamoCommand comandoValido() {
         return new SolicitudPrestamoCommand(
-                (long) ID_EMPLEADO,
-                (long) ID_AUTORIZADOR,
-                (long) ID_AREA,
-                LocalDate.of(2026, 12, 3),
-                LocalDate.of(2026, 12, 10),
+                ID_EMPLEADO,
+                ID_AUTORIZADOR,
+                ID_AREA,
+                HOY,
+                HOY.plusDays(7),
                 "Mantenimiento del aula",
                 List.of(new EquipoSolicitado(ID_EQUIPO)));
+    }
+
+    private static Prestamo prestamoExistente(
+            Long empleadoId, EstadoPrestamo estado, LocalDate fechaDevolucion, String folio) {
+        return Prestamo.reconstruir(
+                50L,
+                folio,
+                empleadoId,
+                ID_AUTORIZADOR,
+                ID_AREA,
+                estado,
+                fechaDevolucion.minusDays(7),
+                fechaDevolucion,
+                null,
+                false,
+                List.of(EQUIPO));
     }
 
     private static final class FakeInventario implements InventarioPort {
@@ -118,11 +195,12 @@ class SolicitarPrestamoServiceTest {
     }
 
     private static final class FakePrestamoRepository implements PrestamoRepositoryPort {
+        final List<Prestamo> existentes = new ArrayList<>();
         final List<Prestamo> guardados = new ArrayList<>();
 
         @Override
         public Prestamo guardar(Prestamo prestamo) {
-            Prestamo guardado = prestamo.conIdYFolio(guardados.size() + 1L, "PRE-TEST-1");
+            Prestamo guardado = prestamo.conIdYFolio(existentes.size() + guardados.size() + 1L, "PRE-TEST-1");
             guardados.add(guardado);
             return guardado;
         }
@@ -136,7 +214,9 @@ class SolicitarPrestamoServiceTest {
 
         @Override
         public List<Prestamo> listarTodos() {
-            return List.copyOf(guardados);
+            List<Prestamo> resultado = new ArrayList<>(existentes);
+            resultado.addAll(guardados);
+            return List.copyOf(resultado);
         }
     }
 }
