@@ -1,6 +1,7 @@
 package mx.itson.potroalmacen.salidas.domain;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -24,7 +25,9 @@ public final class Prestamo {
     private final LocalDate fechaPrestamo;
     private final LocalDate fechaDevolucionProyectada;
     private final String observaciones;
-    private boolean firmaSolicitante;
+    /** Imagen de la firma del solicitante, tal como llega del front; {@code null} mientras no firma. */
+    private byte[] firmaSolicitante;
+
     private final List<EquipoRef> equipos;
 
     private Prestamo(
@@ -37,7 +40,7 @@ public final class Prestamo {
             LocalDate fechaPrestamo,
             LocalDate fechaDevolucionProyectada,
             String observaciones,
-            boolean firmaSolicitante,
+            byte[] firmaSolicitante,
             List<EquipoRef> equipos) {
         this.id = id;
         this.folio = validarFolio(folio);
@@ -52,7 +55,7 @@ public final class Prestamo {
             throw new PrestamoInvalidoException("La fecha proyectada de devolución no puede preceder al préstamo");
         }
         this.observaciones = validarObservaciones(observaciones);
-        this.firmaSolicitante = firmaSolicitante;
+        this.firmaSolicitante = copiarFirma(firmaSolicitante);
         this.equipos = validarEquipos(equipos);
     }
 
@@ -75,7 +78,7 @@ public final class Prestamo {
                 fechaPrestamo,
                 fechaDevolucionProyectada,
                 observaciones,
-                false,
+                null,
                 equipos);
     }
 
@@ -90,7 +93,7 @@ public final class Prestamo {
             LocalDate fechaPrestamo,
             LocalDate fechaDevolucionProyectada,
             String observaciones,
-            boolean firmaSolicitante,
+            byte[] firmaSolicitante,
             List<EquipoRef> equipos) {
         if (id == null || id <= 0) {
             throw new PrestamoInvalidoException("El ID del préstamo persistido es obligatorio y debe ser positivo");
@@ -130,15 +133,27 @@ public final class Prestamo {
         estado = EstadoPrestamo.VALIDADO;
     }
 
-    public void registrarFirmaSolicitante() {
+    /**
+     * Guarda la imagen de la firma del solicitante.
+     *
+     * @param firma bytes de la imagen de la firma; no puede venir vacía.
+     */
+    public void registrarFirmaSolicitante(byte[] firma) {
         if (estado == EstadoPrestamo.ENTREGADO || estado == EstadoPrestamo.DEVUELTO) {
             throw new PrestamoInvalidoException("No se puede registrar la firma después de entregar el préstamo");
         }
-        firmaSolicitante = true;
+        if (firma == null || firma.length == 0) {
+            throw new PrestamoInvalidoException("La firma del solicitante es obligatoria");
+        }
+        firmaSolicitante = firma.clone();
     }
 
+    /** Solo un préstamo VALIDADO y con la firma del solicitante puede pasar a ENTREGADO. */
     public void entregar() {
         requerirEstado(EstadoPrestamo.VALIDADO, "Solo se puede entregar un préstamo validado");
+        if (!tieneFirmaSolicitante()) {
+            throw new PrestamoInvalidoException("No se puede entregar el préstamo sin la firma del solicitante");
+        }
         estado = EstadoPrestamo.ENTREGADO;
     }
 
@@ -199,6 +214,11 @@ public final class Prestamo {
         return List.copyOf(valores);
     }
 
+    /** Una firma vacía cuenta como sin firma; se copia para que nadie la cambie desde fuera. */
+    private static byte[] copiarFirma(byte[] firma) {
+        return firma == null || firma.length == 0 ? null : Arrays.copyOf(firma, firma.length);
+    }
+
     private static String generarFolio() {
         return "PRE-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
     }
@@ -239,8 +259,13 @@ public final class Prestamo {
         return observaciones;
     }
 
-    public boolean isFirmaSolicitante() {
-        return firmaSolicitante;
+    public boolean tieneFirmaSolicitante() {
+        return firmaSolicitante != null;
+    }
+
+    /** @return una copia de la imagen de la firma, o {@code null} si el solicitante no ha firmado. */
+    public byte[] getFirmaSolicitante() {
+        return copiarFirma(firmaSolicitante);
     }
 
     public List<EquipoRef> getEquipos() {

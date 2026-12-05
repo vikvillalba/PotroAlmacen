@@ -174,7 +174,7 @@ class SolicitarPrestamoServiceTest {
                 fechaDevolucion.minusDays(7),
                 fechaDevolucion,
                 null,
-                false,
+                null,
                 List.of(EQUIPO));
     }
 

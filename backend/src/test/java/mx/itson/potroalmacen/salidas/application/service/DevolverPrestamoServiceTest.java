@@ -83,6 +83,7 @@ class DevolverPrestamoServiceTest {
     private static Prestamo crearPrestamoEntregado() {
         Prestamo prestamo = crearPrestamoSolicitado();
         prestamo.validar();
+        prestamo.registrarFirmaSolicitante(new byte[] {1, 2, 3});
         prestamo.entregar();
         return prestamo;
     }
