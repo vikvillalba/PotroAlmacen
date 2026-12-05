@@ -8,6 +8,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Lob;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
@@ -58,8 +59,10 @@ public class PrestamoEntity {
     @Column(length = 500)
     private String observaciones;
 
-    @Column(name = "firma_solicitante", nullable = false)
-    private boolean firmaSolicitante = false;
+    /** Imagen de la firma del solicitante; {@code null} mientras no firma. */
+    @Lob
+    @Column(name = "firma_solicitante", columnDefinition = "LONGBLOB")
+    private byte[] firmaSolicitante;
 
     @OneToMany(mappedBy = "prestamo", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<PrestamoEquipoEntity> equipos = new ArrayList<>();
@@ -147,11 +150,11 @@ public class PrestamoEntity {
         this.observaciones = observaciones;
     }
 
-    public boolean isFirmaSolicitante() {
+    public byte[] getFirmaSolicitante() {
         return firmaSolicitante;
     }
 
-    public void setFirmaSolicitante(boolean firmaSolicitante) {
+    public void setFirmaSolicitante(byte[] firmaSolicitante) {
         this.firmaSolicitante = firmaSolicitante;
     }
 

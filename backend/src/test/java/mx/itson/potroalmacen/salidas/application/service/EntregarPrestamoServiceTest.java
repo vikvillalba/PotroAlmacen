@@ -100,6 +100,7 @@ class EntregarPrestamoServiceTest {
     private static Prestamo crearPrestamoValidado() {
         Prestamo prestamo = crearPrestamoSolicitado();
         prestamo.validar();
+        prestamo.registrarFirmaSolicitante(new byte[] {1, 2, 3});
         return prestamo;
     }
 
@@ -157,11 +158,10 @@ class EntregarPrestamoServiceTest {
         public List<Prestamo> listarTodos() {
             return List.copyOf(guardados);
         }
-        
+
         @Override
         public List<Prestamo> buscarVencidosPorEmpleado(Long empleadoId, LocalDate hoy) {
             return List.of();
         }
     }
-
 }

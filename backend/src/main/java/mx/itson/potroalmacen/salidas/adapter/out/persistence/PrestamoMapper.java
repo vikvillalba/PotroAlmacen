@@ -31,7 +31,7 @@ public class PrestamoMapper {
      */
     public void actualizar(PrestamoEntity entity, Prestamo domain) {
         entity.setEstado(domain.getEstado());
-        entity.setFirmaSolicitante(domain.isFirmaSolicitante());
+        entity.setFirmaSolicitante(domain.getFirmaSolicitante());
     }
 
     public Prestamo toDomain(PrestamoEntity entity) {
@@ -45,7 +45,7 @@ public class PrestamoMapper {
                 entity.getFechaPrestamo(),
                 entity.getFechaDevolucionProyectada(),
                 entity.getObservaciones(),
-                entity.isFirmaSolicitante(),
+                entity.getFirmaSolicitante(),
                 entity.getEquipos().stream()
                         .map(e -> new EquipoRef(e.getEquipoId(), e.getNumeroActivo(), e.getNombreEquipo()))
                         .toList());

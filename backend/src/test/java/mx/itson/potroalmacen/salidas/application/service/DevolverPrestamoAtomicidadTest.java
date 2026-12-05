@@ -99,6 +99,7 @@ class DevolverPrestamoAtomicidadTest {
                 "Prueba de atomicidad",
                 referencias);
         prestamo.validar();
+        prestamo.registrarFirmaSolicitante(new byte[] {1, 2, 3});
         prestamo.entregar();
         folioPrestamo = prestamos.guardar(prestamo).getFolio();
         inventario.fallarAlLiberar(segundoEquipo.getId());
