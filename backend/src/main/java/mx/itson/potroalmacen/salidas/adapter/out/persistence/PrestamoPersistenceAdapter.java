@@ -1,8 +1,10 @@
 package mx.itson.potroalmacen.salidas.adapter.out.persistence;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import mx.itson.potroalmacen.salidas.application.port.out.PrestamoRepositoryPort;
+import mx.itson.potroalmacen.salidas.domain.EstadoPrestamo;
 import mx.itson.potroalmacen.salidas.domain.Prestamo;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +43,17 @@ public class PrestamoPersistenceAdapter implements PrestamoRepositoryPort {
 
     @Override
     public List<Prestamo> listarTodos() {
-        return repository.findAllByOrderByIdDesc().stream().map(mapper::toDomain).toList();
+        return repository.findAllByOrderByIdDesc().stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<Prestamo> buscarVencidosPorEmpleado(Long empleadoId, LocalDate hoy) {
+        return repository
+                .findByEmpleadoIdAndEstadoAndFechaDevolucionProyectadaBefore(empleadoId, EstadoPrestamo.ENTREGADO, hoy)
+                .stream()
+                .map(mapper::toDomain)
+                .toList();
     }
 }

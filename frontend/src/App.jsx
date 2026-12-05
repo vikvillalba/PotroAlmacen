@@ -7,6 +7,7 @@ import EntregaSolicitante from './pages/EntregaSolicitante.jsx'
 import EntregaMateriales from './pages/EntregaMateriales.jsx'
 import EntregaConfirmacion from './pages/EntregaConfirmacion.jsx'
 import EntregaResumen from './pages/EntregaResumen.jsx'
+import DashboardMT from './pages/DashboardMT.jsx'
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ export default function App() {
       <Route path="/entregas/nueva/materiales" element={<EntregaMateriales />} />
       <Route path="/entregas/nueva/confirmacion" element={<EntregaConfirmacion />} />
       <Route path="/entregas/:id/resumen" element={<EntregaResumen />} />
+      <Route path="/mantenimiento" element={<DashboardMT />} />
     </Routes>
   )
 }

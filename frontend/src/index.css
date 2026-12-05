@@ -732,6 +732,11 @@ h1 {
   color: var(--text-soft);
 }
 
+.badge.info {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
 /* Paginación y Footbar */
 .pager,
 .footbar {
