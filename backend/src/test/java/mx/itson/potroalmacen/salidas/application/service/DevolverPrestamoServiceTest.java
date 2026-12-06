@@ -149,5 +149,10 @@ class DevolverPrestamoServiceTest {
         public List<Prestamo> buscarVencidosPorEmpleado(Long empleadoId, LocalDate hoy) {
             return List.of();
         }
+
+        @Override
+        public List<Prestamo> buscarActivosPorEmpleado(Long empleadoId) {
+            return List.of();
+        }
     }
 }

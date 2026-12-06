@@ -237,5 +237,13 @@ class SolicitarPrestamoServiceTest {
                             && prestamo.getFechaDevolucionProyectada().isBefore(hoy))
                     .toList();
         }
+
+        @Override
+        public List<Prestamo> buscarActivosPorEmpleado(Long empleadoId) {
+            return listarTodos().stream()
+                    .filter(prestamo -> prestamo.getEmpleadoId().equals(empleadoId)
+                            && prestamo.getEstado() == EstadoPrestamo.ENTREGADO)
+                    .toList();
+        }
     }
 }

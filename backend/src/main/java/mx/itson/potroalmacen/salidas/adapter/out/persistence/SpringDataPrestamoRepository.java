@@ -19,4 +19,7 @@ public interface SpringDataPrestamoRepository extends JpaRepository<PrestamoEnti
     @EntityGraph(attributePaths = "equipos")
     List<PrestamoEntity> findByEmpleadoIdAndEstadoAndFechaDevolucionProyectadaBefore(
             Long empleadoId, EstadoPrestamo estado, LocalDate fecha);
+
+    @EntityGraph(attributePaths = "equipos")
+    List<PrestamoEntity> findByEmpleadoIdAndEstado(Long empleadoId, EstadoPrestamo estado);
 }
