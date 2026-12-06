@@ -56,4 +56,11 @@ public class PrestamoPersistenceAdapter implements PrestamoRepositoryPort {
                 .map(mapper::toDomain)
                 .toList();
     }
+
+    @Override
+    public List<Prestamo> buscarActivosPorEmpleado(Long empleadoId) {
+        return repository.findByEmpleadoIdAndEstado(empleadoId, EstadoPrestamo.ENTREGADO).stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
 }

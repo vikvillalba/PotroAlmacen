@@ -41,4 +41,11 @@ public interface PrestamoRepositoryPort {
      * @return los préstamos vencidos del empleado; vacía si no tiene ninguno.
      */
     List<Prestamo> buscarVencidosPorEmpleado(Long empleadoId, LocalDate hoy);
+
+    /**
+     * Busca los préstamos activos de un empleado
+     * @param empleadoId ID del empleado
+     * @return Lista de préstamos activos encontrados. Devuelve una lista vacía si no tiene ninguno.
+     */
+    List<Prestamo> buscarActivosPorEmpleado(Long empleadoId);
 }
