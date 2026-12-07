@@ -14,7 +14,7 @@ const RECIENTES = 5
 const BADGE = { 'En préstamo': 'info', 'Con retraso': 'bad', Devuelto: 'ok', 'Por entregar': 'neutral' }
 
 const MODULOS = [
-    { title: 'Préstamo de equipo', sub: 'Salida temporal de herramienta', icon: Wrench },
+    { title: 'Préstamo de equipo', sub: 'Salida temporal de herramienta', icon: Wrench, to: '/prestamos/nuevo' },
     { title: 'Devoluciones', sub: 'Recibir equipo prestado', icon: RotateCcw },
     { title: 'Entregar material', sub: 'Material de consumo para áreas', icon: Truck, to: '/entregas/nueva' },
     { title: 'Equipos', sub: 'Catálogo de activos', icon: Layers },
@@ -86,9 +86,9 @@ export default function DashboardMT() {
                     <Link to="/entregas/nueva" className="btn">
                         <Truck size={16} /> Entregar material
                     </Link>
-                    <button type="button" className="btn primary">
+                    <Link to="/prestamos/nuevo" className="btn primary">
                         <Plus size={16} /> Nuevo préstamo
-                    </button>
+                    </Link>
                 </>
             }
         >

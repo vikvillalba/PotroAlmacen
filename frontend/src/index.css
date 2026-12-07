@@ -1442,3 +1442,23 @@ a.tab {
 .sugerencias button:focus-visible {
   background: var(--bg);
 }
+
+/* Pantalla de préstamo de equipo */
+.prestamo-grid {
+  grid-template-columns: minmax(0, 1fr) 400px;
+}
+
+.input:has(input:disabled) {
+  background: var(--surface-alt);
+}
+
+.table tr.pick.no-elegible {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+@media (max-width: 900px) {
+  .prestamo-grid {
+    grid-template-columns: 1fr;
+  }
+}
