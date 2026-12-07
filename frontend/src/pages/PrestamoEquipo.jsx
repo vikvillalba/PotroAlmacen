@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, Pencil } from 'lucide-react'
 import Layout from '../components/Layout.jsx'
 import PieAcciones from '../components/PieAcciones.jsx'
 import SelectorEquipos from '../components/SelectorEquipos.jsx'
+import ModalFirma from '../components/ModalFirma.jsx'
 import { useEmpleados } from '../hooks/useEmpleados.js'
 import { solicitarPrestamo } from '../api/prestamos.js'
 import { CAMPUS_USUARIO } from '../utils/campus.js'
@@ -38,6 +39,8 @@ export default function PrestamoEquipo() {
     const [fechaPrestamo, setFechaPrestamo] = useState(() => desdeHoy(0))
     const [fechaDevolucion, setFechaDevolucion] = useState(() => desdeHoy(DIAS_PRESTAMO_PREDETERMINADO))
     const [observaciones, setObservaciones] = useState('')
+    const [firma, setFirma] = useState(null)
+    const [verFirma, setVerFirma] = useState(false)
     const [errores, setErrores] = useState({})
     const [errorApi, setErrorApi] = useState(null)
     const [enviando, setEnviando] = useState(false)
@@ -53,6 +56,7 @@ export default function PrestamoEquipo() {
         const e = {}
         if (equipos.length === 0) e.equipos = 'Agrega al menos un equipo al préstamo.'
         if (!autorizoId) e.autorizo = 'Selecciona quién autoriza.'
+        if (!firma) e.firma = 'La firma del solicitante es obligatoria para realizar el préstamo.'
         if (!fechaPrestamo) e.fechaPrestamo = 'Indica la fecha del préstamo.'
         if (!fechaDevolucion) e.fechaDevolucion = 'Indica la fecha de devolución.'
         else if (fechaPrestamo && fechaDevolucion < fechaPrestamo) {
@@ -69,6 +73,12 @@ export default function PrestamoEquipo() {
     const cambiar = (setter, campo) => (valor) => {
         setter(valor)
         setErrores((e) => ({ ...e, [campo]: undefined }))
+    }
+
+    const guardarFirma = (dataUrl) => {
+        setFirma(dataUrl)
+        setVerFirma(false)
+        setErrores((e) => ({ ...e, firma: undefined }))
     }
 
     const enviar = async (evento) => {
@@ -235,6 +245,17 @@ export default function PrestamoEquipo() {
                                     />
                                 </span>
                             </div>
+
+                            <div className={`field${errores.firma ? ' invalid' : ''}`}>
+                                <span>Firma del solicitante</span>
+                                <div className="firma-campo">
+                                    {firma && <img className="firma-vista" src={firma} alt="Firma del solicitante" />}
+                                    <button type="button" className="btn soft" onClick={() => setVerFirma(true)}>
+                                        <Pencil size={16} /> {firma ? 'Cambiar firma' : 'Agregar firma'}
+                                    </button>
+                                </div>
+                                {errores.firma && <small className="field-error" role="alert">{errores.firma}</small>}
+                            </div>
                         </div>
                     </section>
                 </div>
@@ -249,6 +270,15 @@ export default function PrestamoEquipo() {
                     </button>
                 </PieAcciones>
             </form>
+
+            {verFirma && (
+                <ModalFirma
+                    nombre={solicitante.nombre}
+                    inicial={firma}
+                    onGuardar={guardarFirma}
+                    onCerrar={() => setVerFirma(false)}
+                />
+            )}
         </Layout>
     )
 }

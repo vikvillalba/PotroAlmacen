@@ -1462,3 +1462,10 @@ a.tab {
     grid-template-columns: 1fr;
   }
 }
+
+.firma-campo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
