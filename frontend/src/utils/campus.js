@@ -1,0 +1,1 @@
+export const CAMPUS_USUARIO = 'OBREGON_NAINARI'
