@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import mx.itson.potroalmacen.salidas.domain.exceptions.PrestamoEstadoInvalidoException;
 import mx.itson.potroalmacen.salidas.domain.exceptions.PrestamoInvalidoException;
 
 /** Préstamo de uno o más equipos a un empleado para un área determinada. */
@@ -164,7 +165,7 @@ public final class Prestamo {
 
     private void requerirEstado(EstadoPrestamo esperado, String mensaje) {
         if (estado != esperado) {
-            throw new PrestamoInvalidoException(mensaje);
+            throw new PrestamoEstadoInvalidoException(mensaje);
         }
     }
 
