@@ -8,3 +8,5 @@
 backend/target
 # Build de Maven
 **/target/
+# Firmas de préstamos guardadas en local
+backend/almacenamiento/
