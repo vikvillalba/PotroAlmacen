@@ -26,3 +26,9 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+
+# Dónde se guardan las firmas de los préstamos (archivos PNG). En producción conviene apuntar a un volumen persistente.
+potro:
+  almacenamiento:
+    firmas:
+      directorio: ${FIRMAS_DIR:./almacenamiento/firmas}
