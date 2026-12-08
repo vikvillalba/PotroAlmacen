@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.List;
 import mx.itson.potroalmacen.salidas.domain.exceptions.PrestamoInvalidoException;
 import org.junit.jupiter.api.Test;
@@ -63,6 +64,39 @@ class PrestamoTest {
     }
 
     @Test
+    void crearRechazaFechasObligatoriasNulas() {
+        assertThrows(
+                NullPointerException.class,
+                () -> Prestamo.crear(1L, 2L, 3L, null, FECHA_PRESTAMO, null, List.of(EQUIPO)));
+        assertThrows(
+                NullPointerException.class,
+                () -> Prestamo.crear(1L, 2L, 3L, FECHA_PRESTAMO, null, null, List.of(EQUIPO)));
+    }
+
+    @Test
+    void crearNormalizaObservacionesVaciasYPermiteElLimite() {
+        Prestamo sinObservaciones = crearPrestamo(FECHA_PRESTAMO, FECHA_PRESTAMO, "  ");
+        String observacionesEnLimite = "x".repeat(Prestamo.OBSERVACIONES_MAXIMO);
+        Prestamo enLimite = crearPrestamo(FECHA_PRESTAMO, FECHA_PRESTAMO, observacionesEnLimite);
+
+        assertNull(sinObservaciones.getObservaciones());
+        assertEquals(Prestamo.OBSERVACIONES_MAXIMO, enLimite.getObservaciones().length());
+    }
+
+    @Test
+    void crearRechazaObservacionesQueExcedenElLimite() {
+        String observacionesLargas = "x".repeat(Prestamo.OBSERVACIONES_MAXIMO + 1);
+
+        PrestamoInvalidoException error = assertThrows(
+                PrestamoInvalidoException.class,
+                () -> crearPrestamo(FECHA_PRESTAMO, FECHA_PRESTAMO, observacionesLargas));
+
+        assertEquals(
+                "Las observaciones no pueden exceder " + Prestamo.OBSERVACIONES_MAXIMO + " caracteres",
+                error.getMessage());
+    }
+
+    @Test
     void crearRequiereAlMenosUnEquipoYNoPermiteDuplicados() {
         assertThrows(
                 PrestamoInvalidoException.class,
@@ -70,6 +104,13 @@ class PrestamoTest {
         assertThrows(
                 PrestamoInvalidoException.class,
                 () -> Prestamo.crear(1L, 2L, 3L, FECHA_PRESTAMO, FECHA_PRESTAMO, null, List.of(EQUIPO, EQUIPO)));
+        assertThrows(
+                PrestamoInvalidoException.class,
+                () -> Prestamo.crear(1L, 2L, 3L, FECHA_PRESTAMO, FECHA_PRESTAMO, null, null));
+        assertThrows(
+                PrestamoInvalidoException.class,
+                () -> Prestamo.crear(
+                        1L, 2L, 3L, FECHA_PRESTAMO, FECHA_PRESTAMO, null, Collections.singletonList(null)));
     }
 
     private static Prestamo crearPrestamo(LocalDate fecha, LocalDate fechaDevolucion, String observaciones) {
