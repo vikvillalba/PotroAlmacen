@@ -1,6 +1,7 @@
 package mx.itson.potroalmacen.salidas.application.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -85,7 +86,9 @@ class SolicitarPrestamoServiceTest {
         assertEquals(ID_AUTORIZADOR, resultado.getAutorizoId());
         assertEquals(ID_AREA, resultado.getAreaId());
         assertEquals(EstadoPrestamo.SOLICITADO, resultado.getEstado());
+        assertEquals("Mantenimiento del aula", resultado.getObservaciones());
         assertEquals(List.of(EQUIPO), resultado.getEquipos());
+        assertFalse(resultado.tieneFirmaSolicitante());
         assertEquals(1, inventario.consultas);
     }
 
