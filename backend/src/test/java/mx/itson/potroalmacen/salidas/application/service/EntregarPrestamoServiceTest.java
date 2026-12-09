@@ -4,7 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -17,6 +20,7 @@ import mx.itson.potroalmacen.salidas.domain.MaterialRef;
 import mx.itson.potroalmacen.salidas.domain.Prestamo;
 import mx.itson.potroalmacen.salidas.domain.exceptions.PrestamoInvalidoException;
 import mx.itson.potroalmacen.salidas.domain.exceptions.PrestamoNoEncontradoException;
+import mx.itson.potroalmacen.salidas.eventos.PrestamoEntregado;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -26,8 +30,11 @@ class EntregarPrestamoServiceTest {
     private static final List<EquipoRef> EQUIPOS =
             List.of(new EquipoRef(10L, "ACT-010", "Taladro"), new EquipoRef(11L, "ACT-011", "Aspiradora"));
 
+    private static final Instant AHORA = Instant.parse("2026-12-08T18:00:00Z");
+
     private final FakePrestamoRepository prestamos = new FakePrestamoRepository();
     private final FakeInventario inventario = new FakeInventario();
+    private final List<Object> eventos = new ArrayList<>();
     private EntregarPrestamoService servicio;
 
     @BeforeEach
@@ -35,7 +42,8 @@ class EntregarPrestamoServiceTest {
         prestamos.prestamo = crearPrestamoValidado();
         prestamos.guardados.clear();
         inventario.prestados.clear();
-        servicio = new EntregarPrestamoService(prestamos, inventario);
+        eventos.clear();
+        servicio = new EntregarPrestamoService(prestamos, inventario, eventos::add, Clock.fixed(AHORA, ZoneOffset.UTC));
     }
 
     @Test
@@ -48,11 +56,19 @@ class EntregarPrestamoServiceTest {
     }
 
     @Test
+    void entregarPublicaPrestamoEntregadoParaAuditoria() {
+        servicio.entregar(new EntregarPrestamoCommand(FOLIO));
+
+        assertEquals(List.of(new PrestamoEntregado(1L, FOLIO, 1L, 2L, AHORA)), eventos);
+    }
+
+    @Test
     void entregarSinFolioNoMarcaEquiposNiGuarda() {
         assertThrows(PrestamoInvalidoException.class, () -> servicio.entregar(new EntregarPrestamoCommand(" ")));
 
         assertTrue(inventario.prestados.isEmpty());
         assertTrue(prestamos.guardados.isEmpty());
+        assertTrue(eventos.isEmpty());
     }
 
     @Test
@@ -63,6 +79,7 @@ class EntregarPrestamoServiceTest {
 
         assertTrue(inventario.prestados.isEmpty());
         assertTrue(prestamos.guardados.isEmpty());
+        assertTrue(eventos.isEmpty());
     }
 
     @Test
@@ -73,6 +90,7 @@ class EntregarPrestamoServiceTest {
 
         assertTrue(inventario.prestados.isEmpty());
         assertTrue(prestamos.guardados.isEmpty());
+        assertTrue(eventos.isEmpty());
         assertEquals(EstadoPrestamo.SOLICITADO, prestamos.prestamo.getEstado());
     }
 
@@ -85,6 +103,7 @@ class EntregarPrestamoServiceTest {
 
         assertTrue(inventario.prestados.isEmpty());
         assertTrue(prestamos.guardados.isEmpty());
+        assertTrue(eventos.isEmpty());
         assertEquals(EstadoPrestamo.VALIDADO, prestamos.prestamo.getEstado());
     }
 
@@ -107,6 +126,7 @@ class EntregarPrestamoServiceTest {
         assertThrows(IllegalStateException.class, () -> servicio.entregar(new EntregarPrestamoCommand(FOLIO)));
 
         assertTrue(prestamos.guardados.isEmpty());
+        assertTrue(eventos.isEmpty());
     }
 
     private static Prestamo crearPrestamoValidado() {
