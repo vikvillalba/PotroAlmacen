@@ -63,7 +63,7 @@ class PrestamoEntregaTest {
     @Test
     @DisplayName("Un préstamo reconstruido validado y con firma se puede entregar")
     void entregar_reconstruidoConFirma() {
-        Prestamo prestamo = reconstruido(EstadoPrestamo.VALIDADO, FIRMA);
+        Prestamo prestamo = reconstruido(FIRMA);
 
         prestamo.entregar();
 
@@ -73,7 +73,7 @@ class PrestamoEntregaTest {
     @Test
     @DisplayName("Un préstamo reconstruido con firma vacía cuenta como sin firma")
     void entregar_reconstruidoConFirmaVacia() {
-        Prestamo prestamo = reconstruido(EstadoPrestamo.VALIDADO, new byte[0]);
+        Prestamo prestamo = reconstruido(new byte[0]);
 
         assertFalse(prestamo.tieneFirmaSolicitante());
         assertThrows(PrestamoInvalidoException.class, prestamo::entregar);
@@ -150,18 +150,20 @@ class PrestamoEntregaTest {
         return prestamo;
     }
 
-    private static Prestamo reconstruido(EstadoPrestamo estado, byte[] firma) {
+    private static Prestamo reconstruido(byte[] firma) {
         return Prestamo.reconstruir(
                 1L,
                 "PRE-TEST-1",
                 1L,
                 2L,
                 3L,
-                estado,
+                EstadoPrestamo.VALIDADO,
                 LocalDate.of(2026, 12, 5),
                 LocalDate.of(2026, 12, 12),
                 null,
                 firma,
+                null,
+                null,
                 List.of(new EquipoRef(10L, "ACT-010", "Taladro")));
     }
 }

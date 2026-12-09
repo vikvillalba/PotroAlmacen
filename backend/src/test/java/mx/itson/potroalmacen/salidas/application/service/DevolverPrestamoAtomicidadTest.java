@@ -19,6 +19,7 @@ import mx.itson.potroalmacen.salidas.application.port.in.DevolverPrestamoCommand
 import mx.itson.potroalmacen.salidas.application.port.in.DevolverPrestamoUseCase;
 import mx.itson.potroalmacen.salidas.application.port.out.InventarioPort;
 import mx.itson.potroalmacen.salidas.application.port.out.PrestamoRepositoryPort;
+import mx.itson.potroalmacen.salidas.domain.CondicionEquipo;
 import mx.itson.potroalmacen.salidas.domain.EquipoRef;
 import mx.itson.potroalmacen.salidas.domain.EstadoPrestamo;
 import mx.itson.potroalmacen.salidas.domain.MaterialRef;
@@ -33,6 +34,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Propagation;
@@ -72,6 +74,7 @@ class DevolverPrestamoAtomicidadTest {
     @AfterEach
     void limpiar() {
         if (folioPrestamo != null) {
+            jdbcTemplate.update("DELETE FROM aud_registro_auditoria WHERE referencia = ?", folioPrestamo);
             jdbcTemplate.update(
                     "DELETE FROM pre_prestamo_equipo WHERE prestamo_id IN "
                             + "(SELECT id FROM pre_prestamo WHERE folio = ?)",
@@ -82,39 +85,91 @@ class DevolverPrestamoAtomicidadTest {
     }
 
     @Test
+    @DisplayName("La devolución exitosa persiste fecha real y condición junto con el estado")
+    void devolver_persisteFechaYCondicion() {
+        EquipoEntity equipo = crearEquipo("DEV-AT-003");
+        Prestamo entregado = crearPrestamoEntregado(List.of(equipo));
+        LocalDate hoy = LocalDate.now();
+
+        Prestamo resultado =
+                devolverPrestamo.devolver(new DevolverPrestamoCommand(folioPrestamo, CondicionEquipo.DANADO));
+
+        assertThat(resultado.getEstado()).isEqualTo(EstadoPrestamo.DEVUELTO);
+        assertThat(resultado.getFechaDevolucionReal()).isEqualTo(hoy);
+        assertThat(resultado.getCondicionDevolucion()).isEqualTo(CondicionEquipo.DANADO);
+        Prestamo persistido = prestamos.buscarPorFolio(folioPrestamo).orElseThrow();
+        assertThat(persistido.getEstado()).isEqualTo(EstadoPrestamo.DEVUELTO);
+        assertThat(persistido.getFechaDevolucionReal()).isEqualTo(hoy);
+        assertThat(persistido.getCondicionDevolucion()).isEqualTo(CondicionEquipo.DANADO);
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT fecha_devolucion_real FROM pre_prestamo WHERE folio = ?",
+                        LocalDate.class,
+                        folioPrestamo))
+                .isEqualTo(hoy);
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT condicion_devolucion FROM pre_prestamo WHERE folio = ?", String.class, folioPrestamo))
+                .isEqualTo("DANADO");
+        assertThat(equipos.findById(equipo.getId()).orElseThrow().getEstado()).isEqualTo(EstadoEquipo.DISPONIBLE);
+        assertThat(entregado.getEstado()).isEqualTo(EstadoPrestamo.ENTREGADO);
+    }
+
+    @Test
     @DisplayName("Un fallo al liberar el segundo equipo revierte el primero y conserva el préstamo entregado")
     void devolver_fallaAlLiberarSegundoEquipo_revierteCambiosDeInventarioYPrestamo() {
         EquipoEntity primerEquipo = crearEquipo("DEV-AT-001");
         EquipoEntity segundoEquipo = crearEquipo("DEV-AT-002");
-        Long idEmpleado = jdbcTemplate.queryForObject("SELECT MIN(id) FROM per_empleado", Long.class);
-        Long idArea = jdbcTemplate.queryForObject("SELECT MIN(id) FROM are_area", Long.class);
-        List<EquipoRef> referencias = List.of(referencia(primerEquipo), referencia(segundoEquipo));
-
-        Prestamo prestamo = Prestamo.crear(
-                idEmpleado,
-                idEmpleado,
-                idArea,
-                LocalDate.of(2026, 12, 3),
-                LocalDate.of(2026, 12, 10),
-                "Prueba de atomicidad",
-                referencias);
-        prestamo.validar();
-        prestamo.registrarFirmaSolicitante(new byte[] {1, 2, 3});
-        prestamo.entregar();
-        folioPrestamo = prestamos.guardar(prestamo).getFolio();
+        crearPrestamoEntregado(List.of(primerEquipo, segundoEquipo));
         inventario.fallarAlLiberar(segundoEquipo.getId());
 
         assertThrows(
                 IllegalStateException.class,
-                () -> devolverPrestamo.devolver(new DevolverPrestamoCommand(folioPrestamo)));
+                () -> devolverPrestamo.devolver(new DevolverPrestamoCommand(folioPrestamo, CondicionEquipo.BUENO)));
 
         assertThat(inventario.intentos).containsExactly(primerEquipo.getId(), segundoEquipo.getId());
-        assertThat(prestamos.buscarPorFolio(folioPrestamo).orElseThrow().getEstado())
-                .isEqualTo(EstadoPrestamo.ENTREGADO);
+        Prestamo persistido = prestamos.buscarPorFolio(folioPrestamo).orElseThrow();
+        assertThat(persistido.getEstado()).isEqualTo(EstadoPrestamo.ENTREGADO);
+        assertThat(persistido.getFechaDevolucionReal()).isNull();
+        assertThat(persistido.getCondicionDevolucion()).isNull();
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT fecha_devolucion_real FROM pre_prestamo WHERE folio = ?",
+                        LocalDate.class,
+                        folioPrestamo))
+                .isNull();
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT condicion_devolucion FROM pre_prestamo WHERE folio = ?", String.class, folioPrestamo))
+                .isNull();
         assertThat(equipos.findById(primerEquipo.getId()).orElseThrow().getEstado())
                 .isEqualTo(EstadoEquipo.PRESTADO);
         assertThat(equipos.findById(segundoEquipo.getId()).orElseThrow().getEstado())
                 .isEqualTo(EstadoEquipo.PRESTADO);
+    }
+
+    @Test
+    @DisplayName("Una fila histórica devuelta admite ambos valores nulos y rechaza un par incompleto")
+    void prestamoHistoricoPermiteNulosYBaseRechazaDevolucionParcial() {
+        EquipoEntity equipo = crearEquipo("DEV-AT-004");
+        crearPrestamoEntregado(List.of(equipo));
+        jdbcTemplate.update("UPDATE pre_prestamo SET estado = 'DEVUELTO' WHERE folio = ?", folioPrestamo);
+
+        Prestamo historico = prestamos.buscarPorFolio(folioPrestamo).orElseThrow();
+
+        assertThat(historico.getEstado()).isEqualTo(EstadoPrestamo.DEVUELTO);
+        assertThat(historico.getFechaDevolucionReal()).isNull();
+        assertThat(historico.getCondicionDevolucion()).isNull();
+        assertThrows(
+                DataAccessException.class,
+                () -> jdbcTemplate.update(
+                        "UPDATE pre_prestamo SET fecha_devolucion_real = ? WHERE folio = ?",
+                        LocalDate.now(),
+                        folioPrestamo));
+        assertThrows(
+                DataAccessException.class,
+                () -> jdbcTemplate.update(
+                        "UPDATE pre_prestamo SET condicion_devolucion = 'BUENO' WHERE folio = ?", folioPrestamo));
+
+        Prestamo aunHistorico = prestamos.buscarPorFolio(folioPrestamo).orElseThrow();
+        assertThat(aunHistorico.getFechaDevolucionReal()).isNull();
+        assertThat(aunHistorico.getCondicionDevolucion()).isNull();
     }
 
     private EquipoEntity crearEquipo(String numeroActivo) {
@@ -126,6 +181,30 @@ class DevolverPrestamoAtomicidadTest {
         equipo.setEstado(EstadoEquipo.PRESTADO);
         EquipoEntity guardado = equipos.saveAndFlush(equipo);
         idsEquipos.add(guardado.getId());
+        return guardado;
+    }
+
+    private Prestamo crearPrestamoEntregado(List<EquipoEntity> equipoEntities) {
+        Long idEmpleado = jdbcTemplate.queryForObject("SELECT MIN(id) FROM per_empleado", Long.class);
+        Long idArea = jdbcTemplate.queryForObject("SELECT MIN(id) FROM are_area", Long.class);
+        List<EquipoRef> referencias = equipoEntities.stream()
+                .map(DevolverPrestamoAtomicidadTest::referencia)
+                .toList();
+        LocalDate fechaPrestamo = LocalDate.now().minusDays(1);
+
+        Prestamo prestamo = Prestamo.crear(
+                idEmpleado,
+                idEmpleado,
+                idArea,
+                fechaPrestamo,
+                fechaPrestamo.plusDays(7),
+                "Prueba de atomicidad",
+                referencias);
+        prestamo.validar();
+        prestamo.registrarFirmaSolicitante(new byte[] {1, 2, 3});
+        prestamo.entregar();
+        Prestamo guardado = prestamos.guardar(prestamo);
+        folioPrestamo = guardado.getFolio();
         return guardado;
     }
 

@@ -17,6 +17,7 @@ import mx.itson.potroalmacen.salidas.application.port.in.DevolverPrestamoCommand
 import mx.itson.potroalmacen.salidas.application.port.in.DevolverPrestamoUseCase;
 import mx.itson.potroalmacen.salidas.application.port.out.PrestamoRepositoryPort;
 import mx.itson.potroalmacen.salidas.application.port.out.PublicadorEventosPort;
+import mx.itson.potroalmacen.salidas.domain.CondicionEquipo;
 import mx.itson.potroalmacen.salidas.domain.EquipoRef;
 import mx.itson.potroalmacen.salidas.domain.EstadoPrestamo;
 import mx.itson.potroalmacen.salidas.domain.Prestamo;
@@ -85,7 +86,7 @@ class AuditoriaPrestamoIntegracionTest {
     void devolver_dejaRegistroDeAuditoria() {
         Prestamo prestamo = crearPrestamoEntregado();
 
-        devolverPrestamo.devolver(new DevolverPrestamoCommand(prestamo.getFolio()));
+        devolverPrestamo.devolver(new DevolverPrestamoCommand(prestamo.getFolio(), CondicionEquipo.BUENO));
 
         List<Map<String, Object>> registros = jdbcTemplate.queryForList(
                 "SELECT usuario_id, campus, accion, modulo, entidad, referencia, ocurrido_en "
@@ -116,7 +117,8 @@ class AuditoriaPrestamoIntegracionTest {
 
         assertThrows(
                 IllegalStateException.class,
-                () -> devolverPrestamo.devolver(new DevolverPrestamoCommand(prestamo.getFolio())));
+                () -> devolverPrestamo.devolver(
+                        new DevolverPrestamoCommand(prestamo.getFolio(), CondicionEquipo.BUENO)));
 
         assertThat(publicadorEventos.eventos()).hasSize(1);
         assertThat(prestamos.buscarPorFolio(prestamo.getFolio()).orElseThrow().getEstado())

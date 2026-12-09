@@ -1,4 +1,6 @@
 package mx.itson.potroalmacen.salidas.application.port.in;
 
-/** Datos necesarios para identificar el préstamo que se devolverá. */
-public record DevolverPrestamoCommand(String folio) {}
+import mx.itson.potroalmacen.salidas.domain.CondicionEquipo;
+
+/** Datos necesarios para registrar la devolución de un préstamo. */
+public record DevolverPrestamoCommand(String folio, CondicionEquipo condicionDevolucion) {}

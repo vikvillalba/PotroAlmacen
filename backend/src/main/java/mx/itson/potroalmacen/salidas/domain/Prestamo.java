@@ -2,7 +2,6 @@ package mx.itson.potroalmacen.salidas.domain;
 
 import java.time.LocalDate;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -25,6 +24,8 @@ public final class Prestamo {
     private EstadoPrestamo estado;
     private final LocalDate fechaPrestamo;
     private final LocalDate fechaDevolucionProyectada;
+    private LocalDate fechaDevolucionReal;
+    private CondicionEquipo condicionDevolucion;
     private final String observaciones;
     /** Imagen de la firma del solicitante, tal como llega del front; {@code null} mientras no firma. */
     private byte[] firmaSolicitante;
@@ -42,6 +43,8 @@ public final class Prestamo {
             LocalDate fechaDevolucionProyectada,
             String observaciones,
             byte[] firmaSolicitante,
+            LocalDate fechaDevolucionReal,
+            CondicionEquipo condicionDevolucion,
             List<EquipoRef> equipos) {
         this.id = id;
         this.folio = validarFolio(folio);
@@ -57,6 +60,9 @@ public final class Prestamo {
         }
         this.observaciones = validarObservaciones(observaciones);
         this.firmaSolicitante = copiarFirma(firmaSolicitante);
+        validarDatosDevolucion(fechaDevolucionReal, condicionDevolucion, fechaPrestamo);
+        this.fechaDevolucionReal = fechaDevolucionReal;
+        this.condicionDevolucion = condicionDevolucion;
         this.equipos = validarEquipos(equipos);
     }
 
@@ -80,6 +86,8 @@ public final class Prestamo {
                 fechaDevolucionProyectada,
                 observaciones,
                 null,
+                null,
+                null,
                 equipos);
     }
 
@@ -95,6 +103,8 @@ public final class Prestamo {
             LocalDate fechaDevolucionProyectada,
             String observaciones,
             byte[] firmaSolicitante,
+            LocalDate fechaDevolucionReal,
+            CondicionEquipo condicionDevolucion,
             List<EquipoRef> equipos) {
         if (id == null || id <= 0) {
             throw new PrestamoInvalidoException("El ID del préstamo persistido es obligatorio y debe ser positivo");
@@ -110,6 +120,8 @@ public final class Prestamo {
                 fechaDevolucionProyectada,
                 observaciones,
                 firmaSolicitante,
+                fechaDevolucionReal,
+                condicionDevolucion,
                 equipos);
     }
 
@@ -126,6 +138,8 @@ public final class Prestamo {
                 fechaDevolucionProyectada,
                 observaciones,
                 firmaSolicitante,
+                fechaDevolucionReal,
+                condicionDevolucion,
                 equipos);
     }
 
@@ -158,8 +172,19 @@ public final class Prestamo {
         estado = EstadoPrestamo.ENTREGADO;
     }
 
-    public void registrarDevolucion() {
+    public void registrarDevolucion(LocalDate fechaReal, CondicionEquipo condicion) {
         requerirEstado(EstadoPrestamo.ENTREGADO, "Solo se puede devolver un préstamo que ya fue entregado");
+        if (fechaReal == null) {
+            throw new PrestamoInvalidoException("La fecha real de devolución es obligatoria");
+        }
+        if (condicion == null) {
+            throw new PrestamoInvalidoException("La condición de devolución es obligatoria");
+        }
+        if (fechaReal.isBefore(fechaPrestamo)) {
+            throw new PrestamoInvalidoException("La fecha real de devolución no puede preceder al préstamo");
+        }
+        fechaDevolucionReal = fechaReal;
+        condicionDevolucion = condicion;
         estado = EstadoPrestamo.DEVUELTO;
     }
 
@@ -197,6 +222,16 @@ public final class Prestamo {
                     "Las observaciones no pueden exceder " + OBSERVACIONES_MAXIMO + " caracteres");
         }
         return limpio;
+    }
+
+    private static void validarDatosDevolucion(
+            LocalDate fechaReal, CondicionEquipo condicion, LocalDate fechaPrestamo) {
+        if ((fechaReal == null) != (condicion == null)) {
+            throw new PrestamoInvalidoException("La fecha real y la condición de devolución deben registrarse juntas");
+        }
+        if (fechaReal != null && fechaReal.isBefore(fechaPrestamo)) {
+            throw new PrestamoInvalidoException("La fecha real de devolución no puede preceder al préstamo");
+        }
     }
 
     private static List<EquipoRef> validarEquipos(List<EquipoRef> valores) {
@@ -256,6 +291,14 @@ public final class Prestamo {
         return fechaDevolucionProyectada;
     }
 
+    public LocalDate getFechaDevolucionReal() {
+        return fechaDevolucionReal;
+    }
+
+    public CondicionEquipo getCondicionDevolucion() {
+        return condicionDevolucion;
+    }
+
     public String getObservaciones() {
         return observaciones;
     }
@@ -270,6 +313,6 @@ public final class Prestamo {
     }
 
     public List<EquipoRef> getEquipos() {
-        return Collections.unmodifiableList(equipos);
+        return equipos;
     }
 }

@@ -82,7 +82,7 @@ class ValidarPrestamoServiceTest {
     void validarFolioInexistenteFalla() {
         prestamos.porFolio = null;
 
-        assertThrows(PrestamoNoEncontradoException.class, () -> validar());
+        assertThrows(PrestamoNoEncontradoException.class, this::validar);
         assertTrue(prestamos.guardados.isEmpty());
     }
 
@@ -90,7 +90,7 @@ class ValidarPrestamoServiceTest {
     void validarPrestamoQueNoEstaSolicitadoFalla() {
         prestamos.porFolio.validar();
 
-        assertThrows(PrestamoInvalidoException.class, () -> validar());
+        assertThrows(PrestamoInvalidoException.class, this::validar);
         assertTrue(prestamos.guardados.isEmpty());
     }
 
@@ -157,6 +157,8 @@ class ValidarPrestamoServiceTest {
                 estado,
                 fechaDevolucion.minusDays(7),
                 fechaDevolucion,
+                null,
+                null,
                 null,
                 null,
                 EQUIPOS);

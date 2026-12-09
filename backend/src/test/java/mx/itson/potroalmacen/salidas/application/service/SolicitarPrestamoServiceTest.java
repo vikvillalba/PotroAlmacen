@@ -55,18 +55,17 @@ class SolicitarPrestamoServiceTest {
             if (id == null) {
                 return Optional.empty();
             }
-            Integer clave = id instanceof Number n ? n.intValue() : null;
             return Optional.ofNullable(Map.of(
                             ID_EMPLEADO.intValue(), new EmpleadoRef(ID_EMPLEADO.intValue(), "María López", "Técnica"),
                             ID_AUTORIZADOR.intValue(),
                                     new EmpleadoRef(ID_AUTORIZADOR.intValue(), "José Ramírez", "Coordinador"))
-                    .get(clave));
+                    .get(id));
         };
         PertenenciaAreaPort pertenencia = (idEmpleado, idArea) -> empleadoPerteneceAlArea
                 && idEmpleado != null
                 && idArea != null
-                && ((Number) idEmpleado).longValue() == ID_EMPLEADO
-                && ((Number) idArea).longValue() == ID_AREA;
+                && idEmpleado.longValue() == ID_EMPLEADO
+                && idArea.longValue() == ID_AREA;
 
         servicio = new SolicitarPrestamoService(
                 prestamos,
@@ -268,6 +267,8 @@ class SolicitarPrestamoServiceTest {
                 estado,
                 fechaDevolucion.minusDays(7),
                 fechaDevolucion,
+                null,
+                null,
                 null,
                 null,
                 List.of(EQUIPO));

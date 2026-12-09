@@ -12,18 +12,20 @@ import mx.itson.potroalmacen.compartido.web.GlobalExceptionHandler;
 import mx.itson.potroalmacen.salidas.application.port.in.ConsultarPrestamosUseCase;
 import mx.itson.potroalmacen.salidas.application.port.in.DevolverPrestamoCommand;
 import mx.itson.potroalmacen.salidas.application.port.in.DevolverPrestamoUseCase;
+import mx.itson.potroalmacen.salidas.domain.CondicionEquipo;
 import mx.itson.potroalmacen.salidas.domain.EquipoRef;
 import mx.itson.potroalmacen.salidas.domain.EstadoPrestamo;
 import mx.itson.potroalmacen.salidas.domain.Prestamo;
 import mx.itson.potroalmacen.salidas.domain.exceptions.PrestamoNoEncontradoException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class PrestamoControllerTest {
 
-    private static final LocalDate HOY = LocalDate.of(2026, 12, 6);
+    private static final LocalDate HOY = LocalDate.now();
 
     private DevolverPrestamoCommand comandoDevolucion;
 
@@ -62,6 +64,8 @@ class PrestamoControllerTest {
                 HOY.plusDays(7),
                 null,
                 null,
+                null,
+                null,
                 List.of(new EquipoRef(id, "ACT-000" + id, "Equipo " + id)));
     }
 
@@ -71,16 +75,21 @@ class PrestamoControllerTest {
         DevolverPrestamoUseCase devolver = comando -> {
             comandoDevolucion = comando;
             Prestamo prestamo = prestamo(1, 1, EstadoPrestamo.ENTREGADO);
-            prestamo.registrarDevolucion();
+            prestamo.registrarDevolucion(HOY, comando.condicionDevolucion());
             return prestamo;
         };
 
         mockMvc(List.of(), devolver)
-                .perform(post("/api/salidas/prestamos/PRE-TEST0001/devolucion"))
+                .perform(post("/api/salidas/prestamos/PRE-TEST0001/devolucion")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"condicionDevolucion\":\"DANADO\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.estado").value("DEVUELTO"));
+                .andExpect(jsonPath("$.estado").value("DEVUELTO"))
+                .andExpect(jsonPath("$.fechaDevolucionReal").value(HOY.toString()))
+                .andExpect(jsonPath("$.condicionDevolucion").value("DANADO"));
 
         assertEquals("PRE-TEST0001", comandoDevolucion.folio());
+        assertEquals(CondicionEquipo.DANADO, comandoDevolucion.condicionDevolucion());
     }
 
     @Test
@@ -88,12 +97,14 @@ class PrestamoControllerTest {
     void devolver_noEntregado() throws Exception {
         DevolverPrestamoUseCase devolver = comando -> {
             Prestamo prestamo = prestamo(1, 1, EstadoPrestamo.VALIDADO);
-            prestamo.registrarDevolucion();
+            prestamo.registrarDevolucion(LocalDate.now(), comando.condicionDevolucion());
             return prestamo;
         };
 
         mockMvc(List.of(), devolver)
-                .perform(post("/api/salidas/prestamos/PRE-TEST0001/devolucion"))
+                .perform(post("/api/salidas/prestamos/PRE-TEST0001/devolucion")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"condicionDevolucion\":\"BUENO\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.codigo").value("PRESTAMO_ESTADO_INVALIDO"));
     }
@@ -106,8 +117,26 @@ class PrestamoControllerTest {
         };
 
         mockMvc(List.of(), devolver)
-                .perform(post("/api/salidas/prestamos/NO-EXISTE/devolucion"))
+                .perform(post("/api/salidas/prestamos/NO-EXISTE/devolucion")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"condicionDevolucion\":\"BUENO\"}"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("Sin condición de devolución responde 400 y no invoca el caso de uso")
+    void devolver_sinCondicion() throws Exception {
+        DevolverPrestamoUseCase devolver = comando -> {
+            throw new AssertionError("No debe invocar el caso de uso sin condición");
+        };
+
+        mockMvc(List.of(), devolver)
+                .perform(post("/api/salidas/prestamos/PRE-TEST0001/devolucion")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("VALIDACION"))
+                .andExpect(jsonPath("$.campos[0].campo").value("condicionDevolucion"));
     }
 
     @Test
