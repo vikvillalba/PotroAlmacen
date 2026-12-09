@@ -9,6 +9,7 @@ import { useEmpleados } from '../hooks/useEmpleados.js'
 import { solicitarPrestamo } from '../api/prestamos.js'
 import { CAMPUS_USUARIO } from '../utils/campus.js'
 import { aFecha } from '../utils/prestamos.js'
+import { mensajeDeError } from '../utils/erroresPrestamo.js'
 
 const DIAS_PRESTAMO_PREDETERMINADO = 7
 const OBSERVACIONES_MAXIMO = 500
@@ -147,7 +148,7 @@ export default function PrestamoEquipo() {
         <Layout {...layout}>
             <form className="stack" onSubmit={enviar} noValidate>
                 {errorPersonal && <p className="alert error" role="alert">{errorPersonal}</p>}
-                {errorApi && <p className="alert error" role="alert">{textoDeError(errorApi)}</p>}
+                {errorApi && <p className="alert error" role="alert">{mensajeDeError(errorApi)}</p>}
 
                 <div className="sg-grid prestamo-grid">
                     <div className="stack">
