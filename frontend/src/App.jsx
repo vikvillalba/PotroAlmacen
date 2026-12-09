@@ -10,6 +10,7 @@ import EntregaResumen from './pages/EntregaResumen.jsx'
 import DashboardMT from './pages/DashboardMT.jsx'
 import PrestamoSolicitante from './pages/PrestamoSolicitante.jsx'
 import PrestamoEquipo from './pages/PrestamoEquipo.jsx'
+import PrestamoDetalle from './pages/PrestamoDetalle.jsx'
 
 export default function App() {
     return (
@@ -25,6 +26,7 @@ export default function App() {
             <Route path="/mantenimiento" element={<DashboardMT />} />
             <Route path="/prestamos/nuevo" element={<PrestamoSolicitante />} />
             <Route path="/prestamos/nuevo/equipo" element={<PrestamoEquipo />} />
+            <Route path="/prestamos/:folio" element={<PrestamoDetalle />} />
         </Routes>
     )
 }

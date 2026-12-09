@@ -21,4 +21,8 @@ public interface EmpleadoRepositoryPort {
      * @return lista de empleados.
      */
     List<Empleado> listarTodos();
+
+    default Empleado guardar(Empleado empleado) {
+        return empleado;
+    }
 }
