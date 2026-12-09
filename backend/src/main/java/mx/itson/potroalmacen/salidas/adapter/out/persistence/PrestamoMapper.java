@@ -26,12 +26,14 @@ public class PrestamoMapper {
     }
 
     /**
-     * Copia a una entidad ya guardada lo único que cambia en un préstamo existente: su estado y su firma. Se parte de la
-     * entidad cargada (y no de una nueva) para conservar su versión y que funcione el bloqueo optimista.
+     * Copia a una entidad ya guardada los datos mutables del préstamo. Se parte de la entidad cargada (y no de una
+     * nueva) para conservar su versión y que funcione el bloqueo optimista.
      */
     public void actualizar(PrestamoEntity entity, Prestamo domain) {
         entity.setEstado(domain.getEstado());
         entity.setFirmaSolicitante(domain.getFirmaSolicitante());
+        entity.setFechaDevolucionReal(domain.getFechaDevolucionReal());
+        entity.setCondicionDevolucion(domain.getCondicionDevolucion());
     }
 
     public Prestamo toDomain(PrestamoEntity entity) {
@@ -46,6 +48,8 @@ public class PrestamoMapper {
                 entity.getFechaDevolucionProyectada(),
                 entity.getObservaciones(),
                 entity.getFirmaSolicitante(),
+                entity.getFechaDevolucionReal(),
+                entity.getCondicionDevolucion(),
                 entity.getEquipos().stream()
                         .map(e -> new EquipoRef(e.getEquipoId(), e.getNumeroActivo(), e.getNombreEquipo()))
                         .toList());

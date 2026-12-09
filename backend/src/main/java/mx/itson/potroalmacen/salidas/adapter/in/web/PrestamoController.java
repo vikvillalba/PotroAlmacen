@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Objects;
 import mx.itson.potroalmacen.compartido.web.RespuestaError;
 import mx.itson.potroalmacen.salidas.application.port.in.ConsultarPrestamosUseCase;
-import mx.itson.potroalmacen.salidas.application.port.in.DevolverPrestamoCommand;
 import mx.itson.potroalmacen.salidas.application.port.in.DevolverPrestamoUseCase;
 import mx.itson.potroalmacen.salidas.application.port.in.SolicitarPrestamoUseCase;
 import mx.itson.potroalmacen.salidas.domain.EstadoPrestamo;
@@ -75,8 +74,8 @@ class PrestamoController {
     @Operation(
             summary = "Registra la devolución de un préstamo",
             description = "Solo un préstamo ENTREGADO se puede devolver; si está en otra etapa responde 409.")
-    PrestamoResponse devolver(@PathVariable String folio) {
-        return PrestamoResponse.fromDomain(devolverPrestamo.devolver(new DevolverPrestamoCommand(folio)));
+    PrestamoResponse devolver(@PathVariable String folio, @Valid @RequestBody DevolverPrestamoRequest solicitud) {
+        return PrestamoResponse.fromDomain(devolverPrestamo.devolver(solicitud.toCommand(folio)));
     }
 
     @ExceptionHandler(PrestamoEstadoInvalidoException.class)

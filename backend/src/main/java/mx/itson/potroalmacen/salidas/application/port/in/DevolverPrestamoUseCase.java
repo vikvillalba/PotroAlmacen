@@ -6,9 +6,9 @@ import mx.itson.potroalmacen.salidas.domain.Prestamo;
 public interface DevolverPrestamoUseCase {
 
     /**
-     * Registra la devolución del préstamo identificado por el comando.
+     * Registra la devolución del préstamo identificado por el comando, usando la fecha del servidor.
      *
-     * @param comando folio del préstamo que se devolverá.
+     * @param comando folio y condición en que regresó el equipo.
      * @return el préstamo actualizado.
      */
     Prestamo devolver(DevolverPrestamoCommand comando);

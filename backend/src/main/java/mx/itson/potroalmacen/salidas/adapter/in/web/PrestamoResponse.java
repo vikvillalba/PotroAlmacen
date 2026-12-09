@@ -2,6 +2,7 @@ package mx.itson.potroalmacen.salidas.adapter.in.web;
 
 import java.time.LocalDate;
 import java.util.List;
+import mx.itson.potroalmacen.salidas.domain.CondicionEquipo;
 import mx.itson.potroalmacen.salidas.domain.EquipoRef;
 import mx.itson.potroalmacen.salidas.domain.EstadoPrestamo;
 import mx.itson.potroalmacen.salidas.domain.Prestamo;
@@ -16,6 +17,8 @@ public record PrestamoResponse(
         EstadoPrestamo estado,
         LocalDate fechaPrestamo,
         LocalDate fechaDevolucionProyectada,
+        LocalDate fechaDevolucionReal,
+        CondicionEquipo condicionDevolucion,
         String observaciones,
         byte[] firmaSolicitante,
         List<EquipoPrestamoResponse> equipos) {
@@ -41,6 +44,8 @@ public record PrestamoResponse(
                 prestamo.getEstado(),
                 prestamo.getFechaPrestamo(),
                 prestamo.getFechaDevolucionProyectada(),
+                prestamo.getFechaDevolucionReal(),
+                prestamo.getCondicionDevolucion(),
                 prestamo.getObservaciones(),
                 prestamo.getFirmaSolicitante(),
                 equipos);

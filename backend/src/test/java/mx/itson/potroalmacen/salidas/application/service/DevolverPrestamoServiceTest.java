@@ -13,6 +13,7 @@ import mx.itson.potroalmacen.salidas.application.port.in.DevolverPrestamoCommand
 import mx.itson.potroalmacen.salidas.application.port.out.InventarioPort;
 import mx.itson.potroalmacen.salidas.application.port.out.PrestamoRepositoryPort;
 import mx.itson.potroalmacen.salidas.application.port.out.PublicadorEventosPort;
+import mx.itson.potroalmacen.salidas.domain.CondicionEquipo;
 import mx.itson.potroalmacen.salidas.domain.EquipoRef;
 import mx.itson.potroalmacen.salidas.domain.EstadoPrestamo;
 import mx.itson.potroalmacen.salidas.domain.MaterialRef;
@@ -45,9 +46,12 @@ class DevolverPrestamoServiceTest {
 
     @Test
     void devolverCambiaEstadoLiberaTodosLosEquiposYGuardaElPrestamo() {
-        Prestamo resultado = servicio.devolver(new DevolverPrestamoCommand(FOLIO));
+        LocalDate hoy = LocalDate.now();
+        Prestamo resultado = servicio.devolver(new DevolverPrestamoCommand(FOLIO, CondicionEquipo.DANADO));
 
         assertEquals(EstadoPrestamo.DEVUELTO, resultado.getEstado());
+        assertEquals(hoy, resultado.getFechaDevolucionReal());
+        assertEquals(CondicionEquipo.DANADO, resultado.getCondicionDevolucion());
         assertEquals(List.of(10L, 11L), inventario.liberados);
         assertEquals(List.of(prestamos.prestamo), prestamos.guardados);
         assertEquals(1, publicadorEventos.eventos.size());
@@ -63,7 +67,9 @@ class DevolverPrestamoServiceTest {
     void devolverConFolioInexistenteNoLiberaEquiposNiGuarda() {
         prestamos.prestamo = null;
 
-        assertThrows(PrestamoNoEncontradoException.class, () -> servicio.devolver(new DevolverPrestamoCommand(FOLIO)));
+        assertThrows(
+                PrestamoNoEncontradoException.class,
+                () -> servicio.devolver(new DevolverPrestamoCommand(FOLIO, CondicionEquipo.BUENO)));
 
         assertTrue(inventario.liberados.isEmpty());
         assertTrue(prestamos.guardados.isEmpty());
@@ -74,7 +80,9 @@ class DevolverPrestamoServiceTest {
     void devolverPrestamoNoEntregadoNoLiberaEquiposNiGuarda() {
         prestamos.prestamo = crearPrestamoSolicitado();
 
-        assertThrows(PrestamoInvalidoException.class, () -> servicio.devolver(new DevolverPrestamoCommand(FOLIO)));
+        assertThrows(
+                PrestamoInvalidoException.class,
+                () -> servicio.devolver(new DevolverPrestamoCommand(FOLIO, CondicionEquipo.BUENO)));
 
         assertTrue(inventario.liberados.isEmpty());
         assertTrue(prestamos.guardados.isEmpty());
@@ -84,7 +92,7 @@ class DevolverPrestamoServiceTest {
 
     @Test
     void devolverPorSegundaVezNoVuelveALiberarEquiposNiGuardar() {
-        var comando = new DevolverPrestamoCommand(FOLIO);
+        var comando = new DevolverPrestamoCommand(FOLIO, CondicionEquipo.BUENO);
         servicio.devolver(comando);
         List<Long> liberadosEnPrimeraDevolucion = List.copyOf(inventario.liberados);
 
@@ -93,6 +101,17 @@ class DevolverPrestamoServiceTest {
         assertEquals(liberadosEnPrimeraDevolucion, inventario.liberados);
         assertEquals(1, prestamos.guardados.size());
         assertEquals(1, publicadorEventos.eventos.size());
+    }
+
+    @Test
+    void devolverSinCondicionNoLiberaEquiposNiGuardaNiPublicaEvento() {
+        assertThrows(
+                PrestamoInvalidoException.class, () -> servicio.devolver(new DevolverPrestamoCommand(FOLIO, null)));
+
+        assertTrue(inventario.liberados.isEmpty());
+        assertTrue(prestamos.guardados.isEmpty());
+        assertTrue(publicadorEventos.eventos.isEmpty());
+        assertEquals(EstadoPrestamo.ENTREGADO, prestamos.prestamo.getEstado());
     }
 
     private static Prestamo crearPrestamoEntregado() {
@@ -104,14 +123,8 @@ class DevolverPrestamoServiceTest {
     }
 
     private static Prestamo crearPrestamoSolicitado() {
-        return Prestamo.crear(
-                        1L,
-                        2L,
-                        3L,
-                        LocalDate.of(2026, 12, 3),
-                        LocalDate.of(2026, 12, 10),
-                        "Prueba de devolución",
-                        EQUIPOS)
+        LocalDate fechaPrestamo = LocalDate.now().minusDays(1);
+        return Prestamo.crear(1L, 2L, 3L, fechaPrestamo, fechaPrestamo.plusDays(7), "Prueba de devolución", EQUIPOS)
                 .conIdYFolio(1L, FOLIO);
     }
 

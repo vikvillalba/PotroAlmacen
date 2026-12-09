@@ -1,6 +1,7 @@
 package mx.itson.potroalmacen.salidas.application.service;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Objects;
 import mx.itson.potroalmacen.salidas.application.port.in.DevolverPrestamoCommand;
 import mx.itson.potroalmacen.salidas.application.port.in.DevolverPrestamoUseCase;
@@ -40,7 +41,7 @@ public class DevolverPrestamoService implements DevolverPrestamoUseCase {
         String folio = comando.folio().trim();
         Prestamo prestamo = prestamos.buscarPorFolio(folio).orElseThrow(() -> new PrestamoNoEncontradoException(folio));
 
-        prestamo.registrarDevolucion();
+        prestamo.registrarDevolucion(LocalDate.now(), comando.condicionDevolucion());
         prestamo.getEquipos().forEach(equipo -> inventario.marcarDisponible(equipo.idEquipo()));
 
         Prestamo guardado = prestamos.guardar(prestamo);
