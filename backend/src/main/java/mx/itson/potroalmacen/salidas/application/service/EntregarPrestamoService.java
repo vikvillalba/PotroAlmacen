@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Registra la entrega del préstamo y marca como prestados sus equipos.
+ * Registra la entrega del préstamo con la firma del solicitante y marca como prestados sus equipos.
  *
  * <p>Todo ocurre en una transacción: si Materiales no puede marcar algún equipo, no se guarda nada. Al terminar
  * publica {@link PrestamoEntregado} para que Auditoría registre la entrega.
@@ -57,6 +57,9 @@ public class EntregarPrestamoService implements EntregarPrestamoUseCase {
         String folio = comando.folio().trim();
         Prestamo prestamo = prestamos.buscarPorFolio(folio).orElseThrow(() -> new PrestamoNoEncontradoException(folio));
 
+        if (comando.firma() != null) {
+            prestamo.registrarFirmaSolicitante(comando.firma());
+        }
         prestamo.entregar();
         prestamo.getEquipos().forEach(equipo -> inventario.marcarPrestado(equipo.idEquipo()));
 
