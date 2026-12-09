@@ -77,6 +77,18 @@ class EntregarPrestamoServiceTest {
     }
 
     @Test
+    void entregarPrestamoValidadoSinFirmaNoMarcaEquiposNiGuarda() {
+        prestamos.prestamo = crearPrestamoSolicitado();
+        prestamos.prestamo.validar();
+
+        assertThrows(PrestamoInvalidoException.class, () -> servicio.entregar(new EntregarPrestamoCommand(FOLIO)));
+
+        assertTrue(inventario.prestados.isEmpty());
+        assertTrue(prestamos.guardados.isEmpty());
+        assertEquals(EstadoPrestamo.VALIDADO, prestamos.prestamo.getEstado());
+    }
+
+    @Test
     void entregarPorSegundaVezNoVuelveAMarcarEquiposNiGuardar() {
         var comando = new EntregarPrestamoCommand(FOLIO);
         servicio.entregar(comando);
