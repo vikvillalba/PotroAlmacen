@@ -12,8 +12,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import mx.itson.potroalmacen.areas.domain.exceptions.AreaNoEncontradaException;
 import mx.itson.potroalmacen.salidas.application.port.in.SolicitudPrestamoCommand;
 import mx.itson.potroalmacen.salidas.application.port.in.SolicitudPrestamoCommand.EquipoSolicitado;
+import mx.itson.potroalmacen.salidas.application.port.out.AreaConsultaPort;
 import mx.itson.potroalmacen.salidas.application.port.out.EmpleadoConsultaPort;
 import mx.itson.potroalmacen.salidas.application.port.out.InventarioPort;
 import mx.itson.potroalmacen.salidas.application.port.out.PertenenciaAreaPort;
@@ -40,6 +42,7 @@ class SolicitarPrestamoServiceTest {
 
     private final FakePrestamoRepository prestamos = new FakePrestamoRepository();
     private final FakeInventario inventario = new FakeInventario();
+    private final FakeAreaConsulta areas = new FakeAreaConsulta();
     private boolean empleadoPerteneceAlArea;
     private SolicitarPrestamoService servicio;
 
@@ -49,6 +52,7 @@ class SolicitarPrestamoServiceTest {
         prestamos.guardados.clear();
         inventario.disponibilidad = Optional.of(EQUIPO);
         inventario.consultas = 0;
+        areas.areaExiste = true;
         empleadoPerteneceAlArea = true;
 
         EmpleadoConsultaPort empleados = id -> {
@@ -58,7 +62,7 @@ class SolicitarPrestamoServiceTest {
             return Optional.ofNullable(Map.of(
                             ID_EMPLEADO.intValue(), new EmpleadoRef(ID_EMPLEADO.intValue(), "María López", "Técnica"),
                             ID_AUTORIZADOR.intValue(),
-                                    new EmpleadoRef(ID_AUTORIZADOR.intValue(), "José Ramírez", "Coordinador"))
+                            new EmpleadoRef(ID_AUTORIZADOR.intValue(), "José Ramírez", "Coordinador"))
                     .get(id));
         };
         PertenenciaAreaPort pertenencia = (idEmpleado, idArea) -> empleadoPerteneceAlArea
@@ -72,6 +76,7 @@ class SolicitarPrestamoServiceTest {
                 inventario,
                 empleados,
                 pertenencia,
+                areas,
                 Clock.fixed(HOY.atStartOfDay().toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
     }
 
@@ -183,6 +188,16 @@ class SolicitarPrestamoServiceTest {
     }
 
     @Test
+    void solicitarConAreaInexistenteNoConsultaEquiposNiGuarda() {
+        areas.areaExiste = false;
+
+        assertThrows(AreaNoEncontradaException.class, () -> servicio.solicitar(comandoValido()));
+
+        assertEquals(0, inventario.consultas);
+        assertTrue(prestamos.guardados.isEmpty());
+    }
+
+    @Test
     void solicitarSiEmpleadoNoPerteneceAlAreaNoConsultaEquiposNiGuarda() {
         empleadoPerteneceAlArea = false;
 
@@ -272,6 +287,20 @@ class SolicitarPrestamoServiceTest {
                 null,
                 null,
                 List.of(EQUIPO));
+    }
+
+    private static final class FakeAreaConsulta implements AreaConsultaPort {
+        boolean areaExiste = true;
+
+        @Override
+        public void validarMaterialPermitido(Integer idArea, String codigoMaterial, int cantidad) {}
+
+        @Override
+        public void validarAreaExiste(Integer idArea) {
+            if (!areaExiste) {
+                throw new AreaNoEncontradaException(idArea);
+            }
+        }
     }
 
     private static final class FakeInventario implements InventarioPort {

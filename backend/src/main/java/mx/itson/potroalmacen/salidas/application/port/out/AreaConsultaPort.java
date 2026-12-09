@@ -1,10 +1,9 @@
 package mx.itson.potroalmacen.salidas.application.port.out;
 
 /**
- * Puerto de salida para validar materiales contra el catálogo de un área.
+ * Puerto de salida hacia el módulo Áreas: valida materiales y áreas contra el catálogo de Áreas.
  *
- * <p>Las áreas son del módulo Áreas: el adaptador que implemente este puerto le pide a ese módulo que haga la
- * validación. Salidas solo usa tipos propios y no depende de las clases de Áreas.
+ * <p>Salidas solo usa tipos propios y no depende de las clases de Áreas.
  */
 public interface AreaConsultaPort {
 
@@ -16,4 +15,15 @@ public interface AreaConsultaPort {
      * @param cantidad unidades solicitadas; mayor a cero.
      */
     void validarMaterialPermitido(Integer idArea, String codigoMaterial, int cantidad);
+
+    /**
+     * Valida que el área exista en el módulo Áreas.
+     *
+     * <p>Los equipos de Mantenimiento no tienen relación con las áreas, por eso no se valida el equipo contra el
+     * área: solo que el área del préstamo sea una área real.
+     *
+     * @param idArea id del área.
+     * @throws RuntimeException {@code AreaNoEncontradaException} si el área no existe.
+     */
+    void validarAreaExiste(Integer idArea);
 }

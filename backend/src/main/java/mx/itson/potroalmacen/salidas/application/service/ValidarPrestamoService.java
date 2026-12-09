@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.Objects;
 import mx.itson.potroalmacen.salidas.application.port.in.ValidarPrestamoCommand;
 import mx.itson.potroalmacen.salidas.application.port.in.ValidarPrestamoUseCase;
+import mx.itson.potroalmacen.salidas.application.port.out.AreaConsultaPort;
 import mx.itson.potroalmacen.salidas.application.port.out.EmpleadoConsultaPort;
 import mx.itson.potroalmacen.salidas.application.port.out.InventarioPort;
 import mx.itson.potroalmacen.salidas.application.port.out.PertenenciaAreaPort;
@@ -24,8 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
  * Valida una solicitud de préstamo y la deja en estado {@code VALIDADO}.
  *
  * <p>Vuelve a revisar todo lo que pudo cambiar desde que se solicitó: que el solicitante y quien autoriza existan y
- * estén activos, que el solicitante siga en el área, que no tenga préstamos vencidos y que cada equipo siga disponible.
- * Si algo falla, el préstamo no cambia.
+ * estén activos, que el área exista, que el solicitante siga en ella, que no tenga préstamos vencidos y que cada
+ * equipo siga disponible. Si algo falla, el préstamo no cambia.
  */
 @Service
 @Transactional
@@ -35,6 +36,7 @@ public class ValidarPrestamoService implements ValidarPrestamoUseCase {
     private final InventarioPort inventario;
     private final EmpleadoConsultaPort empleados;
     private final PertenenciaAreaPort pertenenciaArea;
+    private final AreaConsultaPort areas;
     private final Clock reloj;
 
     @Autowired
@@ -42,8 +44,9 @@ public class ValidarPrestamoService implements ValidarPrestamoUseCase {
             PrestamoRepositoryPort prestamos,
             InventarioPort inventario,
             EmpleadoConsultaPort empleados,
-            PertenenciaAreaPort pertenenciaArea) {
-        this(prestamos, inventario, empleados, pertenenciaArea, Clock.systemDefaultZone());
+            PertenenciaAreaPort pertenenciaArea,
+            AreaConsultaPort areas) {
+        this(prestamos, inventario, empleados, pertenenciaArea, areas, Clock.systemDefaultZone());
     }
 
     ValidarPrestamoService(
@@ -51,11 +54,13 @@ public class ValidarPrestamoService implements ValidarPrestamoUseCase {
             InventarioPort inventario,
             EmpleadoConsultaPort empleados,
             PertenenciaAreaPort pertenenciaArea,
+            AreaConsultaPort areas,
             Clock reloj) {
         this.prestamos = Objects.requireNonNull(prestamos, "prestamos es obligatorio");
         this.inventario = Objects.requireNonNull(inventario, "inventario es obligatorio");
         this.empleados = Objects.requireNonNull(empleados, "empleados es obligatorio");
         this.pertenenciaArea = Objects.requireNonNull(pertenenciaArea, "pertenenciaArea es obligatorio");
+        this.areas = Objects.requireNonNull(areas, "areas es obligatorio");
         this.reloj = Objects.requireNonNull(reloj, "reloj es obligatorio");
     }
 
@@ -79,6 +84,7 @@ public class ValidarPrestamoService implements ValidarPrestamoUseCase {
 
         validarEmpleado(idEmpleado);
         validarEmpleado(idAutorizo);
+        areas.validarAreaExiste(idArea);
         if (!pertenenciaArea.perteneceAArea(idEmpleado, idArea)) {
             throw new EmpleadoNoPerteneceAreaException(idEmpleado, idArea);
         }
@@ -89,7 +95,6 @@ public class ValidarPrestamoService implements ValidarPrestamoUseCase {
         return prestamos.guardar(prestamo);
     }
 
-    /** El adaptador de Personal rechaza a los empleados inactivos. */
     private void validarEmpleado(Integer idEmpleado) {
         empleados.buscarPorId(idEmpleado).orElseThrow(() -> new EmpleadoNoEncontradoException(idEmpleado));
     }
@@ -109,7 +114,6 @@ public class ValidarPrestamoService implements ValidarPrestamoUseCase {
         }
     }
 
-    /** Los IDs del préstamo son Long; los puertos de Personal y Áreas usan Integer. */
     private static Integer comoEntero(Long id, String campo) {
         try {
             return Math.toIntExact(id);

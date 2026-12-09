@@ -329,5 +329,8 @@ class SolicitarEntregaServiceTest {
             }
             validados.put(codigoMaterial, cantidad);
         }
+
+        @Override
+        public void validarAreaExiste(Integer idArea) {}
     }
 }

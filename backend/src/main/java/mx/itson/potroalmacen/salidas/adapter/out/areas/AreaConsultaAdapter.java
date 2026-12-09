@@ -9,8 +9,8 @@ import org.springframework.stereotype.Component;
 /**
  * Implementa {@link AreaConsultaPort} pidiéndole la validación al módulo Áreas.
  *
- * <p>Convierte los datos de Salidas a la solicitud que entiende Áreas. Las excepciones que lance Áreas (área no
- * encontrada, material no permitido, cantidad inválida o excedida) se propagan sin cambios.
+ * <p>Las excepciones de Áreas (área no encontrada, material no permitido, cantidad inválida o excedida) se propagan
+ * sin cambios.
  */
 @Component
 public class AreaConsultaAdapter implements AreaConsultaPort {
@@ -24,5 +24,10 @@ public class AreaConsultaAdapter implements AreaConsultaPort {
     @Override
     public void validarMaterialPermitido(Integer idArea, String codigoMaterial, int cantidad) {
         validarMaterialArea.validar(new SolicitudMaterialArea(idArea, codigoMaterial, cantidad));
+    }
+
+    @Override
+    public void validarAreaExiste(Integer idArea) {
+        validarMaterialArea.consultarMaterialesPermitidos(idArea);
     }
 }
