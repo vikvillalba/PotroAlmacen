@@ -9,6 +9,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -50,7 +51,11 @@ class SolicitarPrestamoServiceTest {
     void setUp() {
         prestamos.existentes.clear();
         prestamos.guardados.clear();
+        prestamos.equiposConPrestamoAbierto.clear();
+        prestamos.equiposConsultadosPorAsignacionAbierta.clear();
         inventario.disponibilidad = Optional.of(EQUIPO);
+        inventario.disponibilidadesPorId.clear();
+        inventario.equiposBloqueados.clear();
         inventario.consultas = 0;
         areas.areaExiste = true;
         empleadoPerteneceAlArea = true;
@@ -96,6 +101,43 @@ class SolicitarPrestamoServiceTest {
         assertEquals(List.of(EQUIPO), resultado.getEquipos());
         assertFalse(resultado.tieneFirmaSolicitante());
         assertEquals(1, inventario.consultas);
+        assertEquals(List.of(ID_EQUIPO), inventario.equiposBloqueados);
+        assertEquals(List.of(ID_EQUIPO), prestamos.equiposConsultadosPorAsignacionAbierta);
+    }
+
+    @Test
+    void solicitarConEquipoYaAsociadoAUnPrestamoAbiertoNoGuardaElPrestamo() {
+        prestamos.equiposConPrestamoAbierto.add(ID_EQUIPO);
+
+        assertThrows(PrestamoInvalidoException.class, () -> servicio.solicitar(comandoValido()));
+
+        assertTrue(prestamos.guardados.isEmpty());
+        assertEquals(List.of(ID_EQUIPO), inventario.equiposBloqueados);
+        assertEquals(List.of(ID_EQUIPO), prestamos.equiposConsultadosPorAsignacionAbierta);
+    }
+
+    @Test
+    void solicitarBloqueaLosEquiposEnOrdenAscendenteDeId() {
+        EquipoRef equipo100 = new EquipoRef(100L, "ACT-100", "Taladro");
+        EquipoRef equipo101 = new EquipoRef(101L, "ACT-101", "Aspiradora");
+        EquipoRef equipo102 = new EquipoRef(102L, "ACT-102", "Escalera");
+        inventario.disponibilidadesPorId.put(100L, equipo100);
+        inventario.disponibilidadesPorId.put(101L, equipo101);
+        inventario.disponibilidadesPorId.put(102L, equipo102);
+        SolicitudPrestamoCommand comando = new SolicitudPrestamoCommand(
+                ID_EMPLEADO,
+                ID_AUTORIZADOR,
+                ID_AREA,
+                HOY,
+                HOY.plusDays(7),
+                "Mantenimiento del aula",
+                List.of(new EquipoSolicitado(102L), new EquipoSolicitado(100L), new EquipoSolicitado(101L)));
+
+        Prestamo resultado = servicio.solicitar(comando);
+
+        assertEquals(List.of(100L, 101L, 102L), inventario.equiposBloqueados);
+        assertEquals(List.of(100L, 101L, 102L), prestamos.equiposConsultadosPorAsignacionAbierta);
+        assertEquals(List.of(equipo100, equipo101, equipo102), resultado.getEquipos());
     }
 
     @Test
@@ -306,6 +348,8 @@ class SolicitarPrestamoServiceTest {
 
     private static final class FakeInventario implements InventarioPort {
         Optional<EquipoRef> disponibilidad = Optional.empty();
+        final Map<Long, EquipoRef> disponibilidadesPorId = new HashMap<>();
+        final List<Long> equiposBloqueados = new ArrayList<>();
         int consultas;
 
         @Override
@@ -317,6 +361,14 @@ class SolicitarPrestamoServiceTest {
         public Optional<EquipoRef> buscarEquipoDisponible(Long idEquipo) {
             consultas++;
             return disponibilidad;
+        }
+
+        @Override
+        public Optional<EquipoRef> buscarEquipoDisponibleBloqueando(Long idEquipo) {
+            consultas++;
+            equiposBloqueados.add(idEquipo);
+            EquipoRef equipo = disponibilidadesPorId.get(idEquipo);
+            return equipo == null ? disponibilidad : Optional.of(equipo);
         }
 
         @Override
@@ -333,6 +385,8 @@ class SolicitarPrestamoServiceTest {
     private static final class FakePrestamoRepository implements PrestamoRepositoryPort {
         final List<Prestamo> existentes = new ArrayList<>();
         final List<Prestamo> guardados = new ArrayList<>();
+        final List<Long> equiposConPrestamoAbierto = new ArrayList<>();
+        final List<Long> equiposConsultadosPorAsignacionAbierta = new ArrayList<>();
 
         @Override
         public Prestamo guardar(Prestamo prestamo) {
@@ -370,6 +424,12 @@ class SolicitarPrestamoServiceTest {
                     .filter(prestamo -> prestamo.getEmpleadoId().equals(empleadoId)
                             && prestamo.getEstado() == EstadoPrestamo.ENTREGADO)
                     .toList();
+        }
+
+        @Override
+        public boolean existeAsignacionAbiertaPorEquipo(Long idEquipo) {
+            equiposConsultadosPorAsignacionAbierta.add(idEquipo);
+            return equiposConPrestamoAbierto.contains(idEquipo);
         }
     }
 }

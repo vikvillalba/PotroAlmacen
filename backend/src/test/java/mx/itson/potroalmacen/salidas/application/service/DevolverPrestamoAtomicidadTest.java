@@ -252,6 +252,11 @@ class DevolverPrestamoAtomicidadTest {
         }
 
         @Override
+        public Optional<EquipoRef> buscarEquipoDisponibleBloqueando(Long idEquipo) {
+            return Optional.empty();
+        }
+
+        @Override
         public void marcarDisponible(Long idEquipo) {
             intentos.add(idEquipo);
             if (idEquipo.equals(idEquipoQueFalla)) {

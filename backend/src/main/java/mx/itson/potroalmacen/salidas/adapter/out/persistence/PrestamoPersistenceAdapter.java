@@ -63,4 +63,9 @@ public class PrestamoPersistenceAdapter implements PrestamoRepositoryPort {
                 .map(mapper::toDomain)
                 .toList();
     }
+
+    @Override
+    public boolean existeAsignacionAbiertaPorEquipo(Long idEquipo) {
+        return !repository.buscarIdsPrestamoAbiertoPorEquipo(idEquipo).isEmpty();
+    }
 }

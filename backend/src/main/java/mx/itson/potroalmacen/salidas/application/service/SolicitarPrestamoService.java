@@ -2,10 +2,12 @@ package mx.itson.potroalmacen.salidas.application.service;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import mx.itson.potroalmacen.salidas.application.port.in.SolicitarPrestamoUseCase;
 import mx.itson.potroalmacen.salidas.application.port.in.SolicitudPrestamoCommand;
+import mx.itson.potroalmacen.salidas.application.port.in.SolicitudPrestamoCommand.EquipoSolicitado;
 import mx.itson.potroalmacen.salidas.application.port.out.AreaConsultaPort;
 import mx.itson.potroalmacen.salidas.application.port.out.EmpleadoConsultaPort;
 import mx.itson.potroalmacen.salidas.application.port.out.InventarioPort;
@@ -67,10 +69,20 @@ public class SolicitarPrestamoService implements SolicitarPrestamoUseCase {
         validarArea(comando.empleadoId(), comando.areaId());
 
         List<EquipoRef> equipos = comando.equipos().stream()
-                .map(equipo -> inventario
-                        .buscarEquipoDisponible(equipo.idEquipo())
-                        .orElseThrow(() -> new PrestamoInvalidoException(
-                                "El equipo con id " + equipo.idEquipo() + " no existe o no está disponible.")))
+                .sorted(Comparator.comparing(
+                        EquipoSolicitado::idEquipo, Comparator.nullsFirst(Comparator.naturalOrder())))
+                .map(equipo -> {
+                    Long idEquipo = equipo.idEquipo();
+                    EquipoRef referencia = inventario
+                            .buscarEquipoDisponibleBloqueando(idEquipo)
+                            .orElseThrow(() -> new PrestamoInvalidoException(
+                                    "El equipo con id " + idEquipo + " no existe o no está disponible."));
+                    if (prestamos.existeAsignacionAbiertaPorEquipo(idEquipo)) {
+                        throw new PrestamoInvalidoException(
+                                "El equipo con id " + idEquipo + " ya está asociado a un préstamo abierto.");
+                    }
+                    return referencia;
+                })
                 .toList();
 
         Prestamo solicitud = Prestamo.crear(

@@ -44,6 +44,20 @@ class EquipoPersistenceAdapterTest {
     }
 
     @Test
+    void debeBuscarEquipoPorIdConBloqueoYConvertirloAlDominio() {
+        EquipoEntity guardado = repository.saveAndFlush(
+                entity("ACT-TC-002", "Taladro bloqueado TC", Campus.values()[0], EstadoEquipo.DISPONIBLE));
+
+        Equipo equipo =
+                persistenceAdapter.buscarPorIdConBloqueo(guardado.getId()).orElseThrow();
+
+        assertThat(equipo.getId()).isEqualTo(guardado.getId());
+        assertThat(equipo.getNumeroActivo()).isEqualTo("ACT-TC-002");
+        assertThat(equipo.estaDisponible()).isTrue();
+        assertThat(persistenceAdapter.buscarPorIdConBloqueo(-1L)).isEmpty();
+    }
+
+    @Test
     void debeListarSoloDisponiblesDelCampusOrdenadosPorNombre() {
         Campus campus = Campus.values()[0];
         repository.saveAndFlush(entity("ACT-TC-010", "ZZ Disponible TC", campus, EstadoEquipo.DISPONIBLE));

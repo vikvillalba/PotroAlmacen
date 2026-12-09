@@ -30,6 +30,12 @@ public class EquipoPersistenceAdapter implements EquipoRepositoryPort {
     }
 
     @Override
+    public Optional<Equipo> buscarPorIdConBloqueo(Long id) {
+        if (id == null) return Optional.empty();
+        return repository.findByIdConBloqueo(id).map(mapper::toDomain);
+    }
+
+    @Override
     public List<Equipo> buscarDisponiblesPorCampus(Campus campus) {
         if (campus == null) return List.of();
         return repository.findByCampusAndEstadoOrderByNombre(campus, EstadoEquipo.DISPONIBLE).stream()

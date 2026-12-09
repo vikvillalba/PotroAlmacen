@@ -70,6 +70,34 @@ class InventarioAdapterTest {
     }
 
     @Test
+    @DisplayName("Busca el equipo con bloqueo y convierte la referencia de Materiales")
+    void buscarEquipoDisponibleBloqueando_conviertePorReferencia() {
+        AtomicReference<Long> idBloqueado = new AtomicReference<>();
+        ConsultarDisponibilidadEquipoUseCase consulta = new ConsultarDisponibilidadEquipoUseCase() {
+            @Override
+            public Optional<EquipoDisponible> buscarEquipoDisponible(Long idEquipo) {
+                return Optional.empty();
+            }
+
+            @Override
+            public Optional<EquipoDisponible> buscarEquipoDisponibleBloqueando(Long idEquipo) {
+                idBloqueado.set(idEquipo);
+                return Optional.of(new EquipoDisponible(7L, "ACT-001", "Aspiradora"));
+            }
+
+            @Override
+            public List<EquipoDisponible> consultarDisponibles(Campus campus) {
+                return List.of();
+            }
+        };
+        InventarioAdapter adapter = new InventarioAdapter(SIN_SALIDAS, consulta, SIN_CAMBIOS);
+
+        assertEquals(
+                Optional.of(new EquipoRef(7L, "ACT-001", "Aspiradora")), adapter.buscarEquipoDisponibleBloqueando(7L));
+        assertEquals(7L, idBloqueado.get());
+    }
+
+    @Test
     @DisplayName("Solicita a Materiales marcar disponible el equipo recibido")
     void marcarDisponible_delegaIdYEstado() {
         AtomicReference<CambiarEstadoEquipoCommand> comandoRecibido = new AtomicReference<>();
@@ -110,6 +138,11 @@ class InventarioAdapterTest {
         return new ConsultarDisponibilidadEquipoUseCase() {
             @Override
             public Optional<EquipoDisponible> buscarEquipoDisponible(Long idEquipo) {
+                return respuesta;
+            }
+
+            @Override
+            public Optional<EquipoDisponible> buscarEquipoDisponibleBloqueando(Long idEquipo) {
                 return respuesta;
             }
 

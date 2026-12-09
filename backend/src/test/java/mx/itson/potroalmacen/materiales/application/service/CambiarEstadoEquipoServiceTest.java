@@ -107,6 +107,11 @@ class CambiarEstadoEquipoServiceTest {
         }
 
         @Override
+        public Optional<Equipo> buscarPorIdConBloqueo(Long id) {
+            return buscarPorId(id);
+        }
+
+        @Override
         public List<Equipo> buscarDisponiblesPorCampus(Campus campus) {
             return equipos.stream().filter(e -> e.getCampus() == campus).toList();
         }

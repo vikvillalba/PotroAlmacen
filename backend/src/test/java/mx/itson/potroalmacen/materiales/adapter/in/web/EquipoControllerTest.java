@@ -36,6 +36,11 @@ class EquipoControllerTest {
             }
 
             @Override
+            public Optional<EquipoDisponible> buscarEquipoDisponibleBloqueando(Long idEquipo) {
+                return Optional.empty();
+            }
+
+            @Override
             public List<EquipoDisponible> consultarDisponibles(Campus campus) {
                 ultimoCampus = campus;
                 return equiposAResponder;
