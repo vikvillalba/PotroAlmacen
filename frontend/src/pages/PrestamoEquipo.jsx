@@ -1,12 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Check, ChevronDown, Pencil } from 'lucide-react'
 import Layout from '../components/Layout.jsx'
 import PieAcciones from '../components/PieAcciones.jsx'
 import SelectorEquipos from '../components/SelectorEquipos.jsx'
 import ModalFirma from '../components/ModalFirma.jsx'
-import { useEmpleados } from '../hooks/useEmpleados.js'
-import { solicitarPrestamo } from '../api/prestamos.js'
+import { listarEmpleadosAlmacen } from '../api/empleados.js'
+import { entregarPrestamo, solicitarPrestamo, validarPrestamo } from '../api/prestamos.js'
 import { CAMPUS_USUARIO } from '../utils/campus.js'
 import { aFecha } from '../utils/prestamos.js'
 import { mensajeDeError } from '../utils/erroresPrestamo.js'
@@ -33,9 +33,11 @@ const textoDeError = (error) => error?.mensaje ?? error?.message ?? null
 export default function PrestamoEquipo() {
     const { state } = useLocation()
     const solicitante = state?.solicitante
-    const personal = useEmpleados()
 
     const [equipos, setEquipos] = useState([])
+    const [autorizadores, setAutorizadores] = useState([])
+    const [cargandoAutorizadores, setCargandoAutorizadores] = useState(true)
+    const [errorPersonal, setErrorPersonal] = useState(null)
     const [autorizoId, setAutorizoId] = useState('')
     const [fechaPrestamo, setFechaPrestamo] = useState(() => desdeHoy(0))
     const [fechaDevolucion, setFechaDevolucion] = useState(() => desdeHoy(DIAS_PRESTAMO_PREDETERMINADO))
@@ -47,10 +49,21 @@ export default function PrestamoEquipo() {
     const [enviando, setEnviando] = useState(false)
     const [creado, setCreado] = useState(null)
 
+    useEffect(() => {
+        listarEmpleadosAlmacen()
+            .then((lista) => {
+                setAutorizadores(lista)
+                if (lista.length > 0) {
+                    setAutorizoId(String(lista[0].id))
+                }
+            })
+            .catch((e) => setErrorPersonal(textoDeError(e)))
+            .finally(() => setCargandoAutorizadores(false))
+    }, [])
+
     if (!solicitante) return <Navigate to="/prestamos/nuevo" replace />
 
     const estadoPrevio = { solicitante }
-    const empleadosActivos = personal.empleados.filter((e) => e.activo)
     const dias = diasEntre(fechaPrestamo, fechaDevolucion)
 
     const validar = () => {
@@ -91,7 +104,7 @@ export default function PrestamoEquipo() {
 
         setEnviando(true)
         try {
-            const prestamo = await solicitarPrestamo({
+            const solicitado = await solicitarPrestamo({
                 empleadoId: Number(solicitante.id),
                 autorizoId: Number(autorizoId),
                 areaId: Number(solicitante.idArea),
@@ -100,7 +113,13 @@ export default function PrestamoEquipo() {
                 observaciones: observaciones.trim() || null,
                 equipos: equipos.map((e) => ({ idEquipo: e.id })),
             })
-            setCreado(prestamo)
+
+            await validarPrestamo(solicitado.folio)
+
+            const firmaBase64 = firma.includes(',') ? firma.split(',')[1] : firma
+            const entregado = await entregarPrestamo(solicitado.folio, firmaBase64)
+
+            setCreado(entregado)
         } catch (error) {
             setErrorApi(error)
         } finally {
@@ -123,7 +142,7 @@ export default function PrestamoEquipo() {
                 <section className="card">
                     <div className="form">
                         <p className="alert success" role="status">
-                            <Check size={16} aria-hidden="true" /> Solicitud de préstamo registrada.
+                            <Check size={16} aria-hidden="true" /> Préstamo registrado y entregado.
                         </p>
                         <p>
                             Folio: <strong>{creado.folio}</strong>
@@ -141,8 +160,6 @@ export default function PrestamoEquipo() {
             </Layout>
         )
     }
-
-    const errorPersonal = textoDeError(personal.error)
 
     return (
         <Layout {...layout}>
@@ -187,13 +204,19 @@ export default function PrestamoEquipo() {
                                         id="autorizo"
                                         value={autorizoId}
                                         onChange={(e) => cambiar(setAutorizoId, 'autorizo')(e.target.value)}
+                                        disabled={cargandoAutorizadores || autorizadores.length === 0}
                                         aria-invalid={errores.autorizo ? true : undefined}
                                     >
-                                        <option value="">
-                                            {personal.cargando ? 'Cargando personal…' : 'Selecciona quién autoriza'}
-                                        </option>
-                                        {empleadosActivos.map((e) => (
-                                            <option key={e.id} value={e.id}>{e.nombre}</option>
+                                        {cargandoAutorizadores && (
+                                            <option value="">Cargando personal de almacén…</option>
+                                        )}
+                                        {!cargandoAutorizadores && autorizadores.length === 0 && (
+                                            <option value="">Sin personal de almacén disponible</option>
+                                        )}
+                                        {autorizadores.map((e) => (
+                                            <option key={e.id} value={e.id}>
+                                                {e.nombre} {e.puesto ? `(${e.puesto})` : ''}
+                                            </option>
                                         ))}
                                     </select>
                                     <ChevronDown size={16} color="#6b7280" aria-hidden="true" />

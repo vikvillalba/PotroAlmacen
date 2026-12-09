@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.util.Objects;
 import mx.itson.potroalmacen.salidas.application.port.in.EntregarPrestamoCommand;
 import mx.itson.potroalmacen.salidas.application.port.in.EntregarPrestamoUseCase;
+import mx.itson.potroalmacen.salidas.application.port.out.EmpleadoEstadoPrestamoPort;
 import mx.itson.potroalmacen.salidas.application.port.out.InventarioPort;
 import mx.itson.potroalmacen.salidas.application.port.out.PrestamoRepositoryPort;
 import mx.itson.potroalmacen.salidas.application.port.out.PublicadorEventosPort;
@@ -15,25 +16,36 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Registra la entrega del préstamo con la firma del solicitante y marca como prestados sus equipos.
- *
- * <p>Todo ocurre en una transacción: si Materiales no puede marcar algún equipo, no se guarda nada. Al terminar
- * publica {@link PrestamoEntregado} para que Auditoría registre la entrega.
- */
 @Service
 @Transactional
 public class EntregarPrestamoService implements EntregarPrestamoUseCase {
 
+    private static final EmpleadoEstadoPrestamoPort NO_OP_ESTADO = new EmpleadoEstadoPrestamoPort() {
+        @Override
+        public void marcarEnPrestamo(Long idEmpleado) {}
+
+        @Override
+        public void liberarPrestamo(Long idEmpleado) {}
+    };
+
     private final PrestamoRepositoryPort prestamos;
     private final InventarioPort inventario;
     private final PublicadorEventosPort publicadorEventos;
+    private final EmpleadoEstadoPrestamoPort empleadoEstado;
     private final Clock reloj;
 
     @Autowired
     public EntregarPrestamoService(
+            PrestamoRepositoryPort prestamos,
+            InventarioPort inventario,
+            PublicadorEventosPort publicadorEventos,
+            EmpleadoEstadoPrestamoPort empleadoEstado) {
+        this(prestamos, inventario, publicadorEventos, empleadoEstado, Clock.systemDefaultZone());
+    }
+
+    public EntregarPrestamoService(
             PrestamoRepositoryPort prestamos, InventarioPort inventario, PublicadorEventosPort publicadorEventos) {
-        this(prestamos, inventario, publicadorEventos, Clock.systemDefaultZone());
+        this(prestamos, inventario, publicadorEventos, NO_OP_ESTADO, Clock.systemDefaultZone());
     }
 
     EntregarPrestamoService(
@@ -41,9 +53,19 @@ public class EntregarPrestamoService implements EntregarPrestamoUseCase {
             InventarioPort inventario,
             PublicadorEventosPort publicadorEventos,
             Clock reloj) {
+        this(prestamos, inventario, publicadorEventos, NO_OP_ESTADO, reloj);
+    }
+
+    EntregarPrestamoService(
+            PrestamoRepositoryPort prestamos,
+            InventarioPort inventario,
+            PublicadorEventosPort publicadorEventos,
+            EmpleadoEstadoPrestamoPort empleadoEstado,
+            Clock reloj) {
         this.prestamos = Objects.requireNonNull(prestamos, "prestamos es obligatorio");
         this.inventario = Objects.requireNonNull(inventario, "inventario es obligatorio");
         this.publicadorEventos = Objects.requireNonNull(publicadorEventos, "publicadorEventos es obligatorio");
+        this.empleadoEstado = Objects.requireNonNull(empleadoEstado, "empleadoEstado es obligatorio");
         this.reloj = Objects.requireNonNull(reloj, "reloj es obligatorio");
     }
 
@@ -64,6 +86,8 @@ public class EntregarPrestamoService implements EntregarPrestamoUseCase {
         prestamo.getEquipos().forEach(equipo -> inventario.marcarPrestado(equipo.idEquipo()));
 
         Prestamo guardado = prestamos.guardar(prestamo);
+        empleadoEstado.marcarEnPrestamo(guardado.getEmpleadoId());
+
         publicadorEventos.publicar(new PrestamoEntregado(
                 guardado.getId(),
                 guardado.getFolio(),

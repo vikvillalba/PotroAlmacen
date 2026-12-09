@@ -35,4 +35,14 @@ public class EmpleadoPersistenceAdapter implements EmpleadoRepositoryPort, Emple
     public List<Empleado> listarTodos() {
         return repository.findAll().stream().map(mapper::toDomain).toList();
     }
+
+    @Override
+    public Empleado guardar(Empleado empleado) {
+        EmpleadoEntity entity = repository
+                .findById(empleado.getId().longValue())
+                .orElseThrow(() -> new IllegalArgumentException("Empleado no encontrado: " + empleado.getId()));
+        entity.setActivo(empleado.isActivo());
+        entity.setEnPrestamo(empleado.isEnPrestamo());
+        return mapper.toDomain(repository.save(entity));
+    }
 }
