@@ -60,7 +60,8 @@ class SolicitarPrestamoServiceTest {
                 return Optional.empty();
             }
             return Optional.ofNullable(Map.of(
-                            ID_EMPLEADO.intValue(), new EmpleadoRef(ID_EMPLEADO.intValue(), "María López", "Técnica"),
+                            ID_EMPLEADO.intValue(),
+                            new EmpleadoRef(ID_EMPLEADO.intValue(), "María López", "Técnica"),
                             ID_AUTORIZADOR.intValue(),
                             new EmpleadoRef(ID_AUTORIZADOR.intValue(), "José Ramírez", "Coordinador"))
                     .get(id));
