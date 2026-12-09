@@ -15,6 +15,7 @@ import jakarta.persistence.Version;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import mx.itson.potroalmacen.salidas.domain.CondicionEquipo;
 import mx.itson.potroalmacen.salidas.domain.EstadoPrestamo;
 
 /**
@@ -55,6 +56,15 @@ public class PrestamoEntity {
 
     @Column(name = "fecha_devolucion_proyectada", nullable = false)
     private LocalDate fechaDevolucionProyectada;
+
+    /** Día en que realmente se devolvió el equipo; {@code null} mientras el préstamo no se devuelve. */
+    @Column(name = "fecha_devolucion_real")
+    private LocalDate fechaDevolucionReal;
+
+    /** Condición en que regresó el equipo; {@code null} mientras el préstamo no se devuelve. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "condicion_devolucion", length = 10)
+    private CondicionEquipo condicionDevolucion;
 
     @Column(length = 500)
     private String observaciones;
@@ -140,6 +150,22 @@ public class PrestamoEntity {
 
     public void setFechaDevolucionProyectada(LocalDate fechaDevolucionProyectada) {
         this.fechaDevolucionProyectada = fechaDevolucionProyectada;
+    }
+
+    public LocalDate getFechaDevolucionReal() {
+        return fechaDevolucionReal;
+    }
+
+    public void setFechaDevolucionReal(LocalDate fechaDevolucionReal) {
+        this.fechaDevolucionReal = fechaDevolucionReal;
+    }
+
+    public CondicionEquipo getCondicionDevolucion() {
+        return condicionDevolucion;
+    }
+
+    public void setCondicionDevolucion(CondicionEquipo condicionDevolucion) {
+        this.condicionDevolucion = condicionDevolucion;
     }
 
     public String getObservaciones() {
