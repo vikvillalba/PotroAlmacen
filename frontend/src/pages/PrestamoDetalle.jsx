@@ -17,26 +17,28 @@ const CONDICIONES = { BUENO: 'Buen estado', DANADO: 'Dañado' }
 export default function PrestamoDetalle() {
     const { folio } = useParams()
     const personal = useEmpleados()
-    const [prestamo, setPrestamo] = useState(null)
-    const [cargando, setCargando] = useState(true)
-    const [error, setError] = useState(null)
+    const [consulta, setConsulta] = useState({ folio: null, prestamo: null, error: null })
+    const [errorAccion, setErrorAccion] = useState(null)
     const [verFirma, setVerFirma] = useState(false)
     const [enviando, setEnviando] = useState(false)
 
     useEffect(() => {
         const controller = new AbortController()
-        setCargando(true)
-        setError(null)
 
         obtenerPrestamo(folio, controller.signal)
-            .then(setPrestamo)
+            .then((prestamo) => setConsulta({ folio, prestamo, error: null }))
             .catch((err) => {
-                if (err.name !== 'AbortError') setError(err)
+                if (err.name !== 'AbortError') {
+                    setConsulta({ folio, prestamo: null, error: err })
+                }
             })
-            .finally(() => setCargando(false))
 
         return () => controller.abort()
     }, [folio])
+
+    const cargando = consulta.folio !== folio
+    const prestamo = consulta.folio === folio ? consulta.prestamo : null
+    const error = errorAccion ?? (consulta.folio === folio ? consulta.error : null)
 
     const nombreEmpleado = (id) => {
         const encontrado = personal.empleados.find((e) => Number(e.id) === Number(id))
@@ -45,12 +47,12 @@ export default function PrestamoDetalle() {
 
     const handleValidar = async () => {
         setEnviando(true)
-        setError(null)
+        setErrorAccion(null)
         try {
             const actualizado = await validarPrestamo(prestamo.folio)
-            setPrestamo(actualizado)
+            setConsulta({ folio, prestamo: actualizado, error: null })
         } catch (err) {
-            setError(err)
+            setErrorAccion(err)
         } finally {
             setEnviando(false)
         }
@@ -59,13 +61,13 @@ export default function PrestamoDetalle() {
     const handleEntregar = async (dataUrl) => {
         setVerFirma(false)
         setEnviando(true)
-        setError(null)
+        setErrorAccion(null)
         try {
             const firmaBase64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl
             const actualizado = await entregarPrestamo(prestamo.folio, firmaBase64)
-            setPrestamo(actualizado)
+            setConsulta({ folio, prestamo: actualizado, error: null })
         } catch (err) {
-            setError(err)
+            setErrorAccion(err)
         } finally {
             setEnviando(false)
         }
