@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Objects;
 import mx.itson.potroalmacen.salidas.application.port.in.SolicitarPrestamoUseCase;
 import mx.itson.potroalmacen.salidas.application.port.in.SolicitudPrestamoCommand;
+import mx.itson.potroalmacen.salidas.application.port.out.AreaConsultaPort;
 import mx.itson.potroalmacen.salidas.application.port.out.EmpleadoConsultaPort;
 import mx.itson.potroalmacen.salidas.application.port.out.InventarioPort;
 import mx.itson.potroalmacen.salidas.application.port.out.PertenenciaAreaPort;
@@ -28,6 +29,7 @@ public class SolicitarPrestamoService implements SolicitarPrestamoUseCase {
     private final InventarioPort inventario;
     private final EmpleadoConsultaPort empleados;
     private final PertenenciaAreaPort pertenenciaArea;
+    private final AreaConsultaPort areas;
     private final Clock reloj;
 
     @Autowired
@@ -35,8 +37,9 @@ public class SolicitarPrestamoService implements SolicitarPrestamoUseCase {
             PrestamoRepositoryPort prestamos,
             InventarioPort inventario,
             EmpleadoConsultaPort empleados,
-            PertenenciaAreaPort pertenenciaArea) {
-        this(prestamos, inventario, empleados, pertenenciaArea, Clock.systemDefaultZone());
+            PertenenciaAreaPort pertenenciaArea,
+            AreaConsultaPort areas) {
+        this(prestamos, inventario, empleados, pertenenciaArea, areas, Clock.systemDefaultZone());
     }
 
     SolicitarPrestamoService(
@@ -44,11 +47,13 @@ public class SolicitarPrestamoService implements SolicitarPrestamoUseCase {
             InventarioPort inventario,
             EmpleadoConsultaPort empleados,
             PertenenciaAreaPort pertenenciaArea,
+            AreaConsultaPort areas,
             Clock reloj) {
         this.prestamos = Objects.requireNonNull(prestamos, "prestamos es obligatorio");
         this.inventario = Objects.requireNonNull(inventario, "inventario es obligatorio");
         this.empleados = Objects.requireNonNull(empleados, "empleados es obligatorio");
         this.pertenenciaArea = Objects.requireNonNull(pertenenciaArea, "pertenenciaArea es obligatorio");
+        this.areas = Objects.requireNonNull(areas, "areas es obligatorio");
         this.reloj = Objects.requireNonNull(reloj, "reloj es obligatorio");
     }
 
@@ -59,7 +64,7 @@ public class SolicitarPrestamoService implements SolicitarPrestamoUseCase {
         validarEmpleadoActivo(comando.empleadoId());
         validarEmpleadoActivo(comando.autorizoId());
         validarSinPrestamosVencidos(comando.empleadoId());
-        validarPertenenciaArea(comando.empleadoId(), comando.areaId());
+        validarArea(comando.empleadoId(), comando.areaId());
 
         List<EquipoRef> equipos = comando.equipos().stream()
                 .map(equipo -> inventario
@@ -94,28 +99,26 @@ public class SolicitarPrestamoService implements SolicitarPrestamoUseCase {
         }
     }
 
-    /**
-     * Valida que el empleado exista y esté activo. La consulta pasa por {@link EmpleadoConsultaPort}, cuyo adaptador
-     * rechaza con {@code EmpleadoInactivoException} a los empleados inactivos; si no existe, se lanza {@link
-     * EmpleadoNoEncontradoException}. Se usa con quien solicita y con quien autoriza.
-     */
+    /** El adaptador de Personal rechaza a los empleados inactivos; si no existe, se lanza el error de no encontrado. */
     private void validarEmpleadoActivo(Long idEmpleado) {
-        Integer id = idEmpleadoComoEntero(idEmpleado, "empleado");
+        Integer id = idComoEntero(idEmpleado, "empleado");
         if (id != null) {
             empleados.buscarPorId(id).orElseThrow(() -> new EmpleadoNoEncontradoException(id));
         }
     }
 
-    private void validarPertenenciaArea(Long idEmpleado, Long idArea) {
-        Integer empleadoId = idEmpleadoComoEntero(idEmpleado, "empleado");
-        Integer areaId = idEmpleadoComoEntero(idArea, "área");
+    private void validarArea(Long idEmpleado, Long idArea) {
+        Integer empleadoId = idComoEntero(idEmpleado, "empleado");
+        Integer areaId = idComoEntero(idArea, "área");
+        if (areaId != null) {
+            areas.validarAreaExiste(areaId);
+        }
         if (empleadoId != null && areaId != null && !pertenenciaArea.perteneceAArea(empleadoId, areaId)) {
             throw new EmpleadoNoPerteneceAreaException(empleadoId, areaId);
         }
     }
 
-    /** Deja que el agregado informe los IDs nulos o no positivos; los demás deben caber en los puertos de Personal. */
-    private static Integer idEmpleadoComoEntero(Long id, String campo) {
+    private static Integer idComoEntero(Long id, String campo) {
         if (id == null || id <= 0) {
             return null;
         }

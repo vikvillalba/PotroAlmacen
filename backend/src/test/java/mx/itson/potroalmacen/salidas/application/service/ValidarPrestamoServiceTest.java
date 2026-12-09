@@ -14,7 +14,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import mx.itson.potroalmacen.areas.domain.exceptions.AreaNoEncontradaException;
 import mx.itson.potroalmacen.salidas.application.port.in.ValidarPrestamoCommand;
+import mx.itson.potroalmacen.salidas.application.port.out.AreaConsultaPort;
 import mx.itson.potroalmacen.salidas.application.port.out.InventarioPort;
 import mx.itson.potroalmacen.salidas.application.port.out.PrestamoRepositoryPort;
 import mx.itson.potroalmacen.salidas.domain.EmpleadoRef;
@@ -41,6 +43,7 @@ class ValidarPrestamoServiceTest {
 
     private final FakePrestamoRepository prestamos = new FakePrestamoRepository();
     private final FakeInventario inventario = new FakeInventario();
+    private final FakeAreaConsulta areas = new FakeAreaConsulta();
     private final Map<Integer, EmpleadoRef> empleados = new HashMap<>();
     private boolean perteneceAlArea;
     private ValidarPrestamoService servicio;
@@ -51,6 +54,7 @@ class ValidarPrestamoServiceTest {
         prestamos.otros.clear();
         prestamos.guardados.clear();
         inventario.noDisponibles.clear();
+        areas.areaExiste = true;
         empleados.clear();
         empleados.put((int) ID_EMPLEADO, new EmpleadoRef((int) ID_EMPLEADO, "María López", "Técnica"));
         empleados.put((int) ID_AUTORIZO, new EmpleadoRef((int) ID_AUTORIZO, "José Ramírez", "Coordinador"));
@@ -61,6 +65,7 @@ class ValidarPrestamoServiceTest {
                 inventario,
                 id -> Optional.ofNullable(empleados.get(id)),
                 (idEmpleado, idArea) -> perteneceAlArea && idEmpleado == ID_EMPLEADO && idArea == ID_AREA,
+                areas,
                 Clock.fixed(HOY.atStartOfDay().toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
     }
 
@@ -106,6 +111,13 @@ class ValidarPrestamoServiceTest {
         empleados.remove((int) ID_AUTORIZO);
 
         assertNoCambia(EmpleadoNoEncontradoException.class);
+    }
+
+    @Test
+    void validarConAreaInexistenteFalla() {
+        areas.areaExiste = false;
+
+        assertNoCambia(AreaNoEncontradaException.class);
     }
 
     @Test
@@ -162,6 +174,20 @@ class ValidarPrestamoServiceTest {
                 null,
                 null,
                 EQUIPOS);
+    }
+
+    private static final class FakeAreaConsulta implements AreaConsultaPort {
+        boolean areaExiste = true;
+
+        @Override
+        public void validarMaterialPermitido(Integer idArea, String codigoMaterial, int cantidad) {}
+
+        @Override
+        public void validarAreaExiste(Integer idArea) {
+            if (!areaExiste) {
+                throw new AreaNoEncontradaException(idArea);
+            }
+        }
     }
 
     private static final class FakeInventario implements InventarioPort {
