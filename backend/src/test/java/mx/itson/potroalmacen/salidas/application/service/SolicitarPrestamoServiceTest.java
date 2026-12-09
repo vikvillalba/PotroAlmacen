@@ -1,6 +1,7 @@
 package mx.itson.potroalmacen.salidas.application.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -22,6 +23,7 @@ import mx.itson.potroalmacen.salidas.domain.EquipoRef;
 import mx.itson.potroalmacen.salidas.domain.EstadoPrestamo;
 import mx.itson.potroalmacen.salidas.domain.MaterialRef;
 import mx.itson.potroalmacen.salidas.domain.Prestamo;
+import mx.itson.potroalmacen.salidas.domain.exceptions.EmpleadoNoEncontradoException;
 import mx.itson.potroalmacen.salidas.domain.exceptions.EmpleadoNoPerteneceAreaException;
 import mx.itson.potroalmacen.salidas.domain.exceptions.PrestamoInvalidoException;
 import org.junit.jupiter.api.BeforeEach;
@@ -85,7 +87,9 @@ class SolicitarPrestamoServiceTest {
         assertEquals(ID_AUTORIZADOR, resultado.getAutorizoId());
         assertEquals(ID_AREA, resultado.getAreaId());
         assertEquals(EstadoPrestamo.SOLICITADO, resultado.getEstado());
+        assertEquals("Mantenimiento del aula", resultado.getObservaciones());
         assertEquals(List.of(EQUIPO), resultado.getEquipos());
+        assertFalse(resultado.tieneFirmaSolicitante());
         assertEquals(1, inventario.consultas);
     }
 
@@ -94,6 +98,86 @@ class SolicitarPrestamoServiceTest {
         inventario.disponibilidad = Optional.empty();
 
         assertThrows(PrestamoInvalidoException.class, () -> servicio.solicitar(comandoValido()));
+
+        assertTrue(prestamos.guardados.isEmpty());
+        assertEquals(1, inventario.consultas);
+    }
+
+    @Test
+    void solicitarConComandoNuloLoRechaza() {
+        assertThrows(NullPointerException.class, () -> servicio.solicitar(null));
+
+        assertTrue(prestamos.guardados.isEmpty());
+        assertEquals(0, inventario.consultas);
+    }
+
+    @Test
+    void solicitarConEmpleadoInexistenteSeRechazaAntesDeConsultarOtrosPuertos() {
+        assertThrows(
+                EmpleadoNoEncontradoException.class,
+                () -> servicio.solicitar(comandoCon(99L, ID_AUTORIZADOR, ID_AREA)));
+
+        assertTrue(prestamos.guardados.isEmpty());
+        assertEquals(0, inventario.consultas);
+    }
+
+    @Test
+    void solicitarConAutorizadorInexistenteSeRechazaAntesDeConsultarArea() {
+        assertThrows(
+                EmpleadoNoEncontradoException.class, () -> servicio.solicitar(comandoCon(ID_EMPLEADO, 99L, ID_AREA)));
+
+        assertTrue(prestamos.guardados.isEmpty());
+        assertEquals(0, inventario.consultas);
+    }
+
+    @Test
+    void solicitarConIdDeEmpleadoFueraDelRangoDePersonalSeRechaza() {
+        Long idFueraDeRango = (long) Integer.MAX_VALUE + 1;
+
+        assertThrows(
+                PrestamoInvalidoException.class,
+                () -> servicio.solicitar(comandoCon(idFueraDeRango, ID_AUTORIZADOR, ID_AREA)));
+
+        assertTrue(prestamos.guardados.isEmpty());
+        assertEquals(0, inventario.consultas);
+    }
+
+    @Test
+    void solicitarConIdDeAutorizadorFueraDelRangoDePersonalSeRechaza() {
+        Long idFueraDeRango = (long) Integer.MAX_VALUE + 1;
+
+        assertThrows(
+                PrestamoInvalidoException.class,
+                () -> servicio.solicitar(comandoCon(ID_EMPLEADO, idFueraDeRango, ID_AREA)));
+
+        assertTrue(prestamos.guardados.isEmpty());
+        assertEquals(0, inventario.consultas);
+    }
+
+    @Test
+    void solicitarConIdDeAreaFueraDelRangoDePersonalSeRechaza() {
+        Long idFueraDeRango = (long) Integer.MAX_VALUE + 1;
+
+        assertThrows(
+                PrestamoInvalidoException.class,
+                () -> servicio.solicitar(comandoCon(ID_EMPLEADO, ID_AUTORIZADOR, idFueraDeRango)));
+
+        assertTrue(prestamos.guardados.isEmpty());
+        assertEquals(0, inventario.consultas);
+    }
+
+    @Test
+    void solicitarConFechaDeDevolucionAnteriorSeRechazaYNoGuarda() {
+        SolicitudPrestamoCommand comando = new SolicitudPrestamoCommand(
+                ID_EMPLEADO,
+                ID_AUTORIZADOR,
+                ID_AREA,
+                HOY,
+                HOY.minusDays(1),
+                null,
+                List.of(new EquipoSolicitado(ID_EQUIPO)));
+
+        assertThrows(PrestamoInvalidoException.class, () -> servicio.solicitar(comando));
 
         assertTrue(prestamos.guardados.isEmpty());
         assertEquals(1, inventario.consultas);
@@ -156,6 +240,17 @@ class SolicitarPrestamoServiceTest {
                 ID_EMPLEADO,
                 ID_AUTORIZADOR,
                 ID_AREA,
+                HOY,
+                HOY.plusDays(7),
+                "Mantenimiento del aula",
+                List.of(new EquipoSolicitado(ID_EQUIPO)));
+    }
+
+    private static SolicitudPrestamoCommand comandoCon(Long empleadoId, Long autorizoId, Long areaId) {
+        return new SolicitudPrestamoCommand(
+                empleadoId,
+                autorizoId,
+                areaId,
                 HOY,
                 HOY.plusDays(7),
                 "Mantenimiento del aula",
