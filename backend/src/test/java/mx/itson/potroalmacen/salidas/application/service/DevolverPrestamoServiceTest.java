@@ -1,6 +1,7 @@
 package mx.itson.potroalmacen.salidas.application.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -11,12 +12,14 @@ import java.util.Optional;
 import mx.itson.potroalmacen.salidas.application.port.in.DevolverPrestamoCommand;
 import mx.itson.potroalmacen.salidas.application.port.out.InventarioPort;
 import mx.itson.potroalmacen.salidas.application.port.out.PrestamoRepositoryPort;
+import mx.itson.potroalmacen.salidas.application.port.out.PublicadorEventosPort;
 import mx.itson.potroalmacen.salidas.domain.EquipoRef;
 import mx.itson.potroalmacen.salidas.domain.EstadoPrestamo;
 import mx.itson.potroalmacen.salidas.domain.MaterialRef;
 import mx.itson.potroalmacen.salidas.domain.Prestamo;
 import mx.itson.potroalmacen.salidas.domain.exceptions.PrestamoInvalidoException;
 import mx.itson.potroalmacen.salidas.domain.exceptions.PrestamoNoEncontradoException;
+import mx.itson.potroalmacen.salidas.eventos.PrestamoDevuelto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -28,6 +31,7 @@ class DevolverPrestamoServiceTest {
 
     private final FakePrestamoRepository prestamos = new FakePrestamoRepository();
     private final FakeInventario inventario = new FakeInventario();
+    private final FakePublicadorEventos publicadorEventos = new FakePublicadorEventos();
     private DevolverPrestamoService servicio;
 
     @BeforeEach
@@ -35,7 +39,8 @@ class DevolverPrestamoServiceTest {
         prestamos.prestamo = crearPrestamoEntregado();
         prestamos.guardados.clear();
         inventario.liberados.clear();
-        servicio = new DevolverPrestamoService(prestamos, inventario);
+        publicadorEventos.eventos.clear();
+        servicio = new DevolverPrestamoService(prestamos, inventario, publicadorEventos);
     }
 
     @Test
@@ -45,6 +50,13 @@ class DevolverPrestamoServiceTest {
         assertEquals(EstadoPrestamo.DEVUELTO, resultado.getEstado());
         assertEquals(List.of(10L, 11L), inventario.liberados);
         assertEquals(List.of(prestamos.prestamo), prestamos.guardados);
+        assertEquals(1, publicadorEventos.eventos.size());
+        PrestamoDevuelto evento = (PrestamoDevuelto) publicadorEventos.eventos.getFirst();
+        assertEquals(resultado.getId(), evento.prestamoId());
+        assertEquals(resultado.getFolio(), evento.folio());
+        assertEquals(resultado.getEmpleadoId(), evento.empleadoId());
+        assertEquals(evento.empleadoId(), evento.usuarioId());
+        assertNotNull(evento.ocurridoEn());
     }
 
     @Test
@@ -55,6 +67,7 @@ class DevolverPrestamoServiceTest {
 
         assertTrue(inventario.liberados.isEmpty());
         assertTrue(prestamos.guardados.isEmpty());
+        assertTrue(publicadorEventos.eventos.isEmpty());
     }
 
     @Test
@@ -65,6 +78,7 @@ class DevolverPrestamoServiceTest {
 
         assertTrue(inventario.liberados.isEmpty());
         assertTrue(prestamos.guardados.isEmpty());
+        assertTrue(publicadorEventos.eventos.isEmpty());
         assertEquals(EstadoPrestamo.SOLICITADO, prestamos.prestamo.getEstado());
     }
 
@@ -78,6 +92,7 @@ class DevolverPrestamoServiceTest {
 
         assertEquals(liberadosEnPrimeraDevolucion, inventario.liberados);
         assertEquals(1, prestamos.guardados.size());
+        assertEquals(1, publicadorEventos.eventos.size());
     }
 
     private static Prestamo crearPrestamoEntregado() {
@@ -121,6 +136,15 @@ class DevolverPrestamoServiceTest {
         @Override
         public void marcarPrestado(Long idEquipo) {
             throw new UnsupportedOperationException("Esta prueba no presta equipos.");
+        }
+    }
+
+    private static final class FakePublicadorEventos implements PublicadorEventosPort {
+        final List<Object> eventos = new ArrayList<>();
+
+        @Override
+        public void publicar(Object evento) {
+            eventos.add(evento);
         }
     }
 

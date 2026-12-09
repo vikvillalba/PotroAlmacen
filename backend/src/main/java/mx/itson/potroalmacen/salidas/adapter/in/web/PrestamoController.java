@@ -78,7 +78,7 @@ class PrestamoController {
     PrestamoResponse devolver(@PathVariable String folio) {
         return PrestamoResponse.fromDomain(devolverPrestamo.devolver(new DevolverPrestamoCommand(folio)));
     }
-    
+
     @ExceptionHandler(PrestamoEstadoInvalidoException.class)
     ResponseEntity<RespuestaError> manejarEstadoInvalido(PrestamoEstadoInvalidoException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
