@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Check, ChevronDown, Pencil } from 'lucide-react'
 import Layout from '../components/Layout.jsx'
 import PieAcciones from '../components/PieAcciones.jsx'
@@ -31,6 +31,7 @@ const plural = (n, singular, plural) => `${n} ${n === 1 ? singular : plural}`
 const textoDeError = (error) => error?.mensaje ?? error?.message ?? null
 
 export default function PrestamoEquipo() {
+    const navigate = useNavigate()
     const { state } = useLocation()
     const solicitante = state?.solicitante
 
@@ -47,7 +48,6 @@ export default function PrestamoEquipo() {
     const [errores, setErrores] = useState({})
     const [errorApi, setErrorApi] = useState(null)
     const [enviando, setEnviando] = useState(false)
-    const [creado, setCreado] = useState(null)
 
     useEffect(() => {
         listarEmpleadosAlmacen()
@@ -119,10 +119,9 @@ export default function PrestamoEquipo() {
             const firmaBase64 = firma.includes(',') ? firma.split(',')[1] : firma
             const entregado = await entregarPrestamo(solicitado.folio, firmaBase64)
 
-            setCreado(entregado)
+            navigate(`/prestamos/${entregado.folio}`, { state: { creado: true } })
         } catch (error) {
             setErrorApi(error)
-        } finally {
             setEnviando(false)
         }
     }
@@ -134,31 +133,6 @@ export default function PrestamoEquipo() {
         backState: estadoPrevio,
         title: 'Préstamo de equipo',
         subtitle: 'Registra la salida temporal de equipo y su fecha de devolución.',
-    }
-
-    if (creado) {
-        return (
-            <Layout {...layout}>
-                <section className="card">
-                    <div className="form">
-                        <p className="alert success" role="status">
-                            <Check size={16} aria-hidden="true" /> Préstamo registrado y entregado.
-                        </p>
-                        <p>
-                            Folio: <strong>{creado.folio}</strong>
-                            <small>
-                                {plural(creado.equipos.length, 'equipo', 'equipos')} · devolución proyectada el{' '}
-                                {aFecha(creado.fechaDevolucionProyectada).toLocaleDateString('es-MX')}
-                            </small>
-                        </p>
-                        <div className="footbar-end">
-                            <Link to="/prestamos/nuevo" className="btn">Registrar otro préstamo</Link>
-                            <Link to="/mantenimiento" className="btn primary">Volver al panel</Link>
-                        </div>
-                    </div>
-                </section>
-            </Layout>
-        )
     }
 
     return (

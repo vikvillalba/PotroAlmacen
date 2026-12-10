@@ -1469,3 +1469,113 @@ a.tab {
   align-items: flex-start;
   gap: 12px;
 }
+
+.table tr.vencido td,
+.table tr.pick.vencido td {
+  background: var(--red-soft);
+}
+
+.table tr.vencido td:first-child {
+  box-shadow: inset 3px 0 0 var(--red);
+}
+
+.alert.aviso-cierre {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.seguimiento {
+  list-style: none;
+  margin: 0;
+  padding: 20px 24px 24px;
+}
+
+.seguimiento li {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-bottom: 22px;
+  color: var(--muted);
+}
+
+.seguimiento li:last-child {
+  padding-bottom: 0;
+}
+
+.seguimiento li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 26px;
+  bottom: 2px;
+  width: 2px;
+  background: var(--line-strong);
+}
+
+.seguimiento li.hecho:not(:last-child)::before {
+  background: var(--primary);
+}
+
+.seguimiento-punto {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  color: #fff;
+}
+
+.seguimiento li.hecho .seguimiento-punto {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.seguimiento li strong {
+  display: block;
+  color: var(--text);
+}
+
+.seguimiento li:not(.hecho) strong {
+  color: var(--muted);
+}
+
+.seguimiento li small {
+  display: block;
+  margin-top: 2px;
+}
+
+.devolucion-equipos {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.devolucion-equipos li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+}
+
+.devolucion-equipos li:first-child {
+  border-top: 0;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}

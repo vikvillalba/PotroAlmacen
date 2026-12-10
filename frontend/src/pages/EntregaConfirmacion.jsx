@@ -11,7 +11,6 @@ import { registrarEntrega, lineasDeEntrega } from '../api/salidas.js'
 import { listarEmpleadosAlmacen } from '../api/empleados.js'
 
 const CAMPUS = 'Nainari'
-const FIRMA_OBLIGATORIA = false
 
 const formatoFecha = (fecha) =>
     fecha.toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' })
@@ -27,6 +26,7 @@ export default function EntregaConfirmacion() {
     const [cargandoEntregadores, setCargandoEntregadores] = useState(true)
     const [idEntregador, setIdEntregador] = useState('')
     const [firma, setFirma] = useState(null)
+    const [errorFirma, setErrorFirma] = useState(null)
     const [verFirma, setVerFirma] = useState(false)
     const [enviando, setEnviando] = useState(false)
     const [error, setError] = useState(null)
@@ -52,6 +52,10 @@ export default function EntregaConfirmacion() {
 
     const confirmar = async () => {
         if (hayExceso) return
+        if (!firma) {
+            setErrorFirma('La firma de quien recibe es obligatoria para registrar la entrega.')
+            return
+        }
         setEnviando(true)
         setError(null)
         try {
@@ -144,6 +148,7 @@ export default function EntregaConfirmacion() {
                                     {firma ? 'Cambiar firma' : 'Agregar Firma'}
                                 </button>
                             </div>
+                            {errorFirma && <small className="field-error" role="alert">{errorFirma}</small>}
                         </div>
                     </section>
 
@@ -214,7 +219,6 @@ export default function EntregaConfirmacion() {
                         className="btn primary"
                         disabled={
                             enviando || hayExceso || !idEntregador || solicitante.idArea == null
-                            || (FIRMA_OBLIGATORIA && !firma)
                         }
                         onClick={confirmar}
                     >
@@ -229,6 +233,7 @@ export default function EntregaConfirmacion() {
                     inicial={firma}
                     onGuardar={(dataUrl) => {
                         setFirma(dataUrl)
+                        setErrorFirma(null)
                         setVerFirma(false)
                     }}
                     onCerrar={() => setVerFirma(false)}
