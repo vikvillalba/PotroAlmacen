@@ -7,11 +7,11 @@ import SelectorEquipos from '../components/SelectorEquipos.jsx'
 import ModalFirma from '../components/ModalFirma.jsx'
 import { listarEmpleadosAlmacen } from '../api/empleados.js'
 import { entregarPrestamo, solicitarPrestamo, validarPrestamo } from '../api/prestamos.js'
-import { CAMPUS_USUARIO } from '../utils/campus.js'
 import { aFecha } from '../utils/prestamos.js'
 import { mensajeDeError } from '../utils/erroresPrestamo.js'
 
 const DIAS_PRESTAMO_PREDETERMINADO = 7
+const DIAS_PRESTAMO_MAXIMO = 90
 const OBSERVACIONES_MAXIMO = 500
 
 const aIso = (fecha) =>
@@ -40,7 +40,7 @@ export default function PrestamoEquipo() {
     const [cargandoAutorizadores, setCargandoAutorizadores] = useState(true)
     const [errorPersonal, setErrorPersonal] = useState(null)
     const [autorizoId, setAutorizoId] = useState('')
-    const [fechaPrestamo, setFechaPrestamo] = useState(() => desdeHoy(0))
+    const [fechaPrestamo] = useState(() => desdeHoy(0))
     const [fechaDevolucion, setFechaDevolucion] = useState(() => desdeHoy(DIAS_PRESTAMO_PREDETERMINADO))
     const [observaciones, setObservaciones] = useState('')
     const [firma, setFirma] = useState(null)
@@ -75,6 +75,8 @@ export default function PrestamoEquipo() {
         if (!fechaDevolucion) e.fechaDevolucion = 'Indica la fecha de devolución.'
         else if (fechaPrestamo && fechaDevolucion < fechaPrestamo) {
             e.fechaDevolucion = 'No puede ser anterior a la fecha del préstamo.'
+        } else if (fechaDevolucion > desdeHoy(DIAS_PRESTAMO_MAXIMO)) {
+            e.fechaDevolucion = `El préstamo no puede durar más de ${DIAS_PRESTAMO_MAXIMO} días.`
         }
         return e
     }
@@ -143,7 +145,7 @@ export default function PrestamoEquipo() {
 
                 <div className="sg-grid prestamo-grid">
                     <div className="stack">
-                        <SelectorEquipos campus={CAMPUS_USUARIO} seleccionados={equipos} onCambio={cambiarEquipos} />
+                        <SelectorEquipos seleccionados={equipos} onCambio={cambiarEquipos} />
                         {errores.equipos && <small className="field-error" role="alert">{errores.equipos}</small>}
                     </div>
 
@@ -206,7 +208,7 @@ export default function PrestamoEquipo() {
                                             id="fecha-prestamo"
                                             type="date"
                                             value={fechaPrestamo}
-                                            onChange={(e) => cambiar(setFechaPrestamo, 'fechaPrestamo')(e.target.value)}
+                                            disabled
                                         />
                                     </span>
                                     {errores.fechaPrestamo && (
@@ -220,6 +222,7 @@ export default function PrestamoEquipo() {
                                             id="fecha-devolucion"
                                             type="date"
                                             min={fechaPrestamo || undefined}
+                                            max={desdeHoy(DIAS_PRESTAMO_MAXIMO)}
                                             value={fechaDevolucion}
                                             onChange={(e) => cambiar(setFechaDevolucion, 'fechaDevolucion')(e.target.value)}
                                         />

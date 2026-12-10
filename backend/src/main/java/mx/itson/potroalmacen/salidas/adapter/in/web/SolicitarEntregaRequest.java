@@ -1,6 +1,7 @@
 package mx.itson.potroalmacen.salidas.adapter.in.web;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -18,7 +19,7 @@ public record SolicitarEntregaRequest(
 
     public record MaterialSolicitadoRequest(
             @NotBlank String codigoMaterial,
-            @NotNull @Positive Integer cantidadAEntregar) {
+            @NotNull @Positive @Max(999_999) Integer cantidadAEntregar) {
 
         public MaterialSolicitado toCommand() {
             return new MaterialSolicitado(codigoMaterial, cantidadAEntregar);

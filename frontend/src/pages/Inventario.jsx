@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
     Box, AlertTriangle, X, Search, Download, Plus,
-    ChevronDown, ChevronRight,
+    ChevronDown,
 } from 'lucide-react'
 import Layout from '../components/Layout.jsx'
 import { listarMateriales } from '../api/materiales.js'
@@ -62,7 +62,7 @@ export default function Inventario() {
     return (
         <Layout
             active="admin"
-            crumbs={[{ label: 'Administración', to: '/admin' }, { label: 'Inventario de productos' }]}            back="/"
+            crumbs={[{ label: 'Administración', to: '/admin' }, { label: 'Inventario de productos' }]} back="/"
             title="Inventario de productos"
             subtitle="Existencias actuales del almacén por campus."
             actions={
@@ -106,6 +106,7 @@ export default function Inventario() {
                                 type="search"
                                 name="buscar"
                                 placeholder="Código o nombre"
+                                maxLength={100}
                                 value={busqueda}
                                 onChange={(e) => setBusqueda(e.target.value)}
                             />
@@ -144,7 +145,6 @@ export default function Inventario() {
                                 <th scope="col">Campus</th>
                                 <th scope="col">Existencias</th>
                                 <th scope="col">Estado</th>
-                                <th scope="col"><span className="sr-only">Acciones</span></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -159,11 +159,6 @@ export default function Inventario() {
                                     <td>{p.campus}</td>
                                     <td><strong>{p.cantidad} {p.unidadMedida}</strong><small>Mínimo {p.stockMinimo}</small></td>
                                     <td><span className={`badge ${BADGE[p.estado]}`}>{p.estado}</span></td>
-                                    <td>
-                                        <button className="row-btn" aria-label={`Ver detalle de ${p.nombre}`}>
-                                            <ChevronRight size={16} color="#9ca3af" />
-                                        </button>
-                                    </td>
                                 </tr>
                             ))}
                         </tbody>

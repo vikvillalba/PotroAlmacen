@@ -1,15 +1,20 @@
 import { useState } from 'react'
 import { Plus, Search, Trash2 } from 'lucide-react'
 import { useEquiposDisponibles } from '../hooks/useEquiposDisponibles.js'
+import { useCatalogos } from '../hooks/useCatalogos.js'
 import { normalizar } from '../utils/texto.js'
 
-const MAX_SUGERENCIAS = 6
+const NUMERO_ACTIVO_MAXIMO = 30
 
 const mismoActivo = (a, b) => a.trim().toUpperCase() === b.trim().toUpperCase()
 
-export default function SelectorEquipos({ campus, seleccionados, onCambio }) {
-    const { equipos, cargando, error } = useEquiposDisponibles(campus)
+export default function SelectorEquipos({ seleccionados, onCambio }) {
+    const { catalogos, error: errorCatalogos } = useCatalogos()
+    const { equipos, cargando: cargandoEquipos, error: errorEquipos } = useEquiposDisponibles(catalogos?.campus)
+    const error = errorCatalogos ?? errorEquipos
+    const cargando = cargandoEquipos && !errorCatalogos
     const [busqueda, setBusqueda] = useState('')
+    const [abierto, setAbierto] = useState(false)
     const [activo, setActivo] = useState('')
     const [elegido, setElegido] = useState(null)
     const [aviso, setAviso] = useState(null)
@@ -17,12 +22,11 @@ export default function SelectorEquipos({ campus, seleccionados, onCambio }) {
     const idsSeleccionados = new Set(seleccionados.map((e) => e.id))
     const libres = equipos.filter((e) => !idsSeleccionados.has(e.id))
     const texto = normalizar(busqueda.trim())
+    // Al enfocar el buscador sin escribir se muestra la lista completa de equipos disponibles.
     const sugerencias =
-        elegido || !texto
+        elegido || (!texto && !abierto)
             ? []
-            : libres
-                .filter((e) => normalizar(`${e.nombre} ${e.numeroActivo}`).includes(texto))
-                .slice(0, MAX_SUGERENCIAS)
+            : libres.filter((e) => normalizar(`${e.nombre} ${e.numeroActivo} ${e.campus}`).includes(texto))
 
     const limpiar = () => {
         setBusqueda('')
@@ -45,6 +49,7 @@ export default function SelectorEquipos({ campus, seleccionados, onCambio }) {
 
     const elegir = (equipo) => {
         setElegido(equipo)
+        setAbierto(false)
         setBusqueda(equipo.nombre)
         setActivo(equipo.numeroActivo)
         setAviso(null)
@@ -88,8 +93,11 @@ export default function SelectorEquipos({ campus, seleccionados, onCambio }) {
                                 name="equipo"
                                 placeholder="Busca por nombre o número de activo"
                                 autoComplete="off"
+                                maxLength={100}
                                 value={busqueda}
                                 onChange={(e) => cambiarBusqueda(e.target.value)}
+                                onFocus={() => setAbierto(true)}
+                                onBlur={() => setAbierto(false)}
                                 disabled={cargando}
                             />
                         </span>
@@ -98,9 +106,13 @@ export default function SelectorEquipos({ campus, seleccionados, onCambio }) {
                         <ul className="sugerencias" aria-label="Equipos disponibles">
                             {sugerencias.map((e) => (
                                 <li key={e.id}>
-                                    <button type="button" onClick={() => elegir(e)}>
+                                    <button
+                                        type="button"
+                                        onMouseDown={(ev) => ev.preventDefault()}
+                                        onClick={() => elegir(e)}
+                                    >
                                         <strong>{e.nombre}</strong>
-                                        <small>{e.numeroActivo}</small>
+                                        <small>{e.numeroActivo} · {e.campus}</small>
                                     </button>
                                 </li>
                             ))}
@@ -115,6 +127,7 @@ export default function SelectorEquipos({ campus, seleccionados, onCambio }) {
                             type="text"
                             name="numeroActivo"
                             placeholder="ACT-0000"
+                            maxLength={NUMERO_ACTIVO_MAXIMO}
                             autoComplete="off"
                             value={activo}
                             onChange={(e) => cambiarActivo(e.target.value)}
@@ -145,7 +158,7 @@ export default function SelectorEquipos({ campus, seleccionados, onCambio }) {
                 </p>
             )}
             {!cargando && !error && equipos.length === 0 && (
-                <p className="muted selector-aviso">No hay equipos disponibles en este campus.</p>
+                <p className="muted selector-aviso">No hay equipos disponibles.</p>
             )}
 
             <div className="table-wrap">
@@ -154,6 +167,7 @@ export default function SelectorEquipos({ campus, seleccionados, onCambio }) {
                         <tr>
                             <th scope="col">Equipo</th>
                             <th scope="col">No. activo</th>
+                            <th scope="col">Campus</th>
                             <th scope="col">Disponibilidad</th>
                             <th scope="col">
                                 <span className="sr-only">Quitar</span>
@@ -167,6 +181,7 @@ export default function SelectorEquipos({ campus, seleccionados, onCambio }) {
                                     <strong>{e.nombre}</strong>
                                 </td>
                                 <td>{e.numeroActivo}</td>
+                                <td>{e.campus}</td>
                                 <td>
                                     <span className="badge ok">Disponible</span>
                                 </td>
@@ -184,7 +199,7 @@ export default function SelectorEquipos({ campus, seleccionados, onCambio }) {
                         ))}
                         {seleccionados.length === 0 && (
                             <tr>
-                                <td colSpan={4} className="muted center">
+                                <td colSpan={5} className="muted center">
                                     Aún no agregas equipos al préstamo.
                                 </td>
                             </tr>

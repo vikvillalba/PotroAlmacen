@@ -1406,7 +1406,7 @@ a.tab {
 
 .selector-aviso {
   margin: 0;
-  padding: 12px 24px 0;
+  padding: 12px 24px;
 }
 
 .sugerencias {
@@ -1422,6 +1422,8 @@ a.tab {
   border: 1px solid var(--line-strong);
   border-radius: 8px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, .08);
+  max-height: 260px;
+  overflow-y: auto;
 }
 
 .sugerencias button {

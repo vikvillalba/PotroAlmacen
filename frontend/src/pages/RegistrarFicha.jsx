@@ -35,15 +35,25 @@ function sinClave(objeto, clave) {
 const MAX_USO = 500
 const MAX_CONTENIDO = 100
 const MAX_DIGITOS = 9
+const MAX_NOMBRE = 100
+const MAX_PERIODO_DIAS = 90
+const DIGITOS_MAXIMOS = {
+    stockMinimo: 6,
+    stockMaximo: 6,
+    existenciaInicial: 6,
+    limiteEntregaPorEmpleado: 6,
+    periodoLimiteDias: 2,
+}
 
 const esEntero = (texto) => /^\d+$/.test(String(texto).trim())
 const esDecimalValido = (texto) => /^\d{1,8}(\.\d{1,2})?$/.test(String(texto).trim())
 const soloDigitos = (texto) => texto.replace(/\D/g, '').slice(0, MAX_DIGITOS).replace(/^0+(?=\d)/, '')
 const soloDecimal = (texto) => {
     const limpio = texto.replace(/[^0-9.]/g, '')
-    const partes = limpio.split('.')
-    if (partes.length <= 2) return limpio
-    return `${partes[0]}.${partes.slice(1).join('')}`
+    const [enteros, ...resto] = limpio.split('.')
+    const entero = enteros.slice(0, 8)
+    if (resto.length === 0) return entero
+    return `${entero}.${resto.join('').slice(0, 2)}`
 }
 
 const CAMPOS_NUMERICOS = ['stockMinimo', 'stockMaximo', 'existenciaInicial', 'limiteEntregaPorEmpleado', 'periodoLimiteDias']
@@ -70,7 +80,7 @@ function validar(v) {
     const nombre = v.nombre.trim()
     if (!nombre) e.nombre = 'El nombre del producto es obligatorio.'
     else if (nombre.length < 3) e.nombre = 'El nombre debe tener al menos 3 caracteres.'
-    else if (nombre.length > 100) e.nombre = 'El nombre no puede superar los 100 caracteres.'
+    else if (nombre.length > MAX_NOMBRE) e.nombre = `El nombre no puede superar los ${MAX_NOMBRE} caracteres.`
 
     if (!v.categoria) e.categoria = 'Selecciona una categoría.'
     if (!v.campus) e.campus = 'Selecciona un campus.'
@@ -116,6 +126,9 @@ function validar(v) {
         const texto = String(v[campo]).trim()
         if (texto === '') e[campo] = `${etiqueta} es obligatorio.`
         else if (!esEntero(texto) || Number(texto) <= 0) e[campo] = `${etiqueta} debe ser un número entero mayor a 0.`
+    }
+    if (!e.periodoLimiteDias && Number(v.periodoLimiteDias) > MAX_PERIODO_DIAS) {
+        e.periodoLimiteDias = `El periodo no puede ser mayor a ${MAX_PERIODO_DIAS} días.`
     }
 
     if (v.usoPrecauciones.trim().length > MAX_USO) e.usoPrecauciones = `Máximo ${MAX_USO} caracteres.`
@@ -166,7 +179,7 @@ export default function RegistrarFicha() {
         let value = e.target.value
         let aviso = null
 
-        if (CAMPOS_NUMERICOS.includes(name)) value = soloDigitos(value)
+        if (CAMPOS_NUMERICOS.includes(name)) value = soloDigitos(value).slice(0, DIGITOS_MAXIMOS[name] ?? MAX_DIGITOS)
         if (name === 'precioUnitario') value = soloDecimal(value)
         if (name === 'codigo') value = value.replace(/\s+/g, '')
         if (name === 'existenciaInicial' && esEntero(valores.stockMaximo) && esEntero(value) && Number(value) > Number(valores.stockMaximo)) {
@@ -216,6 +229,7 @@ export default function RegistrarFicha() {
     })
 
     const agregarArea = (nuevaArea) => {
+        setErrores((anteriores) => sinClave(anteriores, 'areas'))
         setAreasAsignadas((prev) => {
             const existe = prev.some((item) => item.id === nuevaArea.id)
             if (existe) {
@@ -236,6 +250,7 @@ export default function RegistrarFicha() {
         setMensajeExito(null)
 
         const encontrados = validar(valores)
+        if (areasAsignadas.length === 0) encontrados.areas = 'Asigna el producto al menos a un área.'
         setErrores(encontrados)
         if (Object.keys(encontrados).length > 0) {
             setMensajeError('Revisa los campos marcados en rojo antes de continuar.')
@@ -278,7 +293,15 @@ export default function RegistrarFicha() {
                         ),
                     )
                 } catch (errArea) {
-                    console.error('No se pudieron asociar las áreas:', errArea)
+                    setValores(VALORES_INICIALES)
+                    setAreasAsignadas([])
+                    setErrores({})
+                    setMensajeError(
+                        `El producto "${nombreLimpio}" se registró, pero no se pudieron asignar sus áreas: ` +
+                        `${errArea.mensaje ?? errArea.message}. No se podrá entregar hasta asignarlo a un área.`,
+                    )
+                    setEnviando(false)
+                    return
                 }
             }
 
@@ -306,7 +329,7 @@ export default function RegistrarFicha() {
     return (
         <Layout
             active="admin"
-            crumbs={[{ label: 'Administración', to: '/admin' }, { label: 'Fichas técnicas' }, { label: 'Registrar' }]}            back="/inventario"
+            crumbs={[{ label: 'Administración', to: '/admin' }, { label: 'Fichas técnicas' }, { label: 'Registrar' }]} back="/inventario"
             title="Registrar ficha técnica"
             subtitle="Da de alta un nuevo producto en el catálogo."
         >
@@ -329,7 +352,7 @@ export default function RegistrarFicha() {
                                 {(d) => <input {...propsCampo('codigo')} aria-describedby={d} maxLength={20} placeholder="Ej. PIN-0001" />}
                             </Campo>
                             <Campo nombre="nombre" etiqueta="Nombre del producto" error={errores.nombre}>
-                                {(d) => <input {...propsCampo('nombre')} aria-describedby={d} placeholder="Ej. Limpiador multiusos" />}
+                                {(d) => <input {...propsCampo('nombre')} aria-describedby={d} maxLength={MAX_NOMBRE} placeholder="Ej. Limpiador multiusos" />}
                             </Campo>
                         </div>
 
@@ -409,7 +432,7 @@ export default function RegistrarFicha() {
                             <Campo nombre="limiteEntregaPorEmpleado" etiqueta="Límite de entrega por empleado" error={errores.limiteEntregaPorEmpleado} ayuda="Cantidad máxima que un empleado puede recibir en el periodo">
                                 {(d) => <input {...propsCampo('limiteEntregaPorEmpleado')} aria-describedby={d} type="text" inputMode="numeric" autoComplete="off" placeholder="Ej. 4" />}
                             </Campo>
-                            <Campo nombre="periodoLimiteDias" etiqueta="Periodo del límite (días)" error={errores.periodoLimiteDias} ayuda="Días hacia atrás en los que se suman sus entregas">
+                            <Campo nombre="periodoLimiteDias" etiqueta="Periodo del límite (días)" error={errores.periodoLimiteDias} ayuda={`Días hacia atrás en los que se suman sus entregas (máximo ${MAX_PERIODO_DIAS})`}>
                                 {(d) => <input {...propsCampo('periodoLimiteDias')} aria-describedby={d} type="text" inputMode="numeric" autoComplete="off" placeholder="Ej. 7" />}
                             </Campo>
                         </div>
@@ -423,7 +446,7 @@ export default function RegistrarFicha() {
                 <section className="card">
                     <div className="card-head">
                         <h2>Áreas donde se utiliza</h2>
-                        <small>Selecciona las áreas que consumen este producto</small>
+                        <small>Obligatorio: al menos un área que consuma este producto</small>
                     </div>
                     <ul className="chips">
                         {areasAsignadas.length === 0 && (
@@ -451,6 +474,7 @@ export default function RegistrarFicha() {
                             </button>
                         </li>
                     </ul>
+                    {errores.areas && <small className="field-error selector-aviso" role="alert">{errores.areas}</small>}
                 </section>
 
                 <div className="card footbar">
