@@ -1,0 +1,61 @@
+# Levanta TODO el sistema (MySQL + backend + frontend) con un solo comando:
+#     docker compose up --build
+# Después abre http://localhost:8000
+# Las credenciales tienen valores por defecto; para cambiarlas copia .env.example como .env.
+name: potro-almacen-stack
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-America/Hermosillo}
+      MYSQL_DATABASE: ${DB_NAME:-potro_almacen}
+      MYSQL_USER: ${DB_USER:-potro_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-potro_pass}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-potro_root_pass}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    ports:
+      - "${MYSQL_PUBLIC_PORT:-3308}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-America/Hermosillo}
+      SPRING_PROFILES_ACTIVE: dev
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-potro_almacen}
+      DB_USER: ${DB_USER:-potro_app}
+      DB_PASSWORD: ${DB_PASSWORD:-potro_pass}
+      FIRMAS_DIR: /data/firmas
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    volumes:
+      - firmas-data:/data/firmas
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${WEB_PORT:-8000}:80"
+
+volumes:
+  mysql-data:
+  firmas-data:
