@@ -36,6 +36,18 @@ public class ConsultarDisponibilidadEquipoService implements ConsultarDisponibil
     }
 
     @Override
+    @Transactional
+    public Optional<EquipoDisponible> buscarEquipoDisponibleBloqueando(Long idEquipo) {
+        if (idEquipo == null) {
+            return Optional.empty();
+        }
+        return repositorio
+                .buscarPorIdConBloqueo(idEquipo)
+                .filter(Equipo::estaDisponible)
+                .map(this::aDisponible);
+    }
+
+    @Override
     public List<EquipoDisponible> consultarDisponibles(Campus campus) {
         if (campus == null) {
             throw new EquipoInvalidoException("El campus es obligatorio");

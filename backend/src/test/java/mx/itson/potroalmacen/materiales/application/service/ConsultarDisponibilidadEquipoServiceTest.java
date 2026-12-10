@@ -40,6 +40,15 @@ class ConsultarDisponibilidadEquipoServiceTest {
     }
 
     @Test
+    @DisplayName("Busca el equipo disponible mediante la consulta bloqueante")
+    void buscarEquipoDisponibleBloqueando_disponible() {
+        assertEquals(
+                Optional.of(new EquipoDisponible(1L, "ACT-001", "Taladro")),
+                servicio.buscarEquipoDisponibleBloqueando(1L));
+        assertEquals(1, repositorio.consultasBloqueantes);
+    }
+
+    @Test
     @DisplayName("Un equipo prestado no está disponible")
     void buscarEquipoDisponible_prestado() {
         assertTrue(servicio.buscarEquipoDisponible(2L).isEmpty());
@@ -71,10 +80,17 @@ class ConsultarDisponibilidadEquipoServiceTest {
     /** Repositorio en memoria: el filtro por estado lo hace el servicio también, así que aquí solo filtra campus. */
     private static final class FakeEquipoRepository implements EquipoRepositoryPort {
         final List<Equipo> equipos = new ArrayList<>();
+        int consultasBloqueantes;
 
         @Override
         public Optional<Equipo> buscarPorId(Long id) {
             return equipos.stream().filter(e -> e.getId().equals(id)).findFirst();
+        }
+
+        @Override
+        public Optional<Equipo> buscarPorIdConBloqueo(Long id) {
+            consultasBloqueantes++;
+            return buscarPorId(id);
         }
 
         @Override

@@ -48,4 +48,12 @@ public interface PrestamoRepositoryPort {
      * @return Lista de préstamos activos encontrados. Devuelve una lista vacía si no tiene ninguno.
      */
     List<Prestamo> buscarActivosPorEmpleado(Long empleadoId);
+
+    /**
+     * Comprueba si el equipo está asociado a un préstamo abierto (`SOLICITADO`, `VALIDADO` o `ENTREGADO`).
+     *
+     * @param idEquipo id del equipo.
+     * @return {@code true} si existe una asociación abierta.
+     */
+    boolean existeAsignacionAbiertaPorEquipo(Long idEquipo);
 }

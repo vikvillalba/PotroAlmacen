@@ -92,7 +92,7 @@ class SolicitarEntregaServiceTest {
                 new SolicitudEntregaCommand(1, 2, AREA, List.of(new MaterialSolicitado("LIM-001", 1))));
 
         assertEquals(1, publicador.publicados.size());
-        BoletaGenerada evento = assertInstanceOf(BoletaGenerada.class, publicador.publicados.get(0));
+        BoletaGenerada evento = assertInstanceOf(BoletaGenerada.class, publicador.publicados.getFirst());
         assertEquals(boleta.getId(), evento.boletaId());
         assertEquals(boleta.getFolio(), evento.folio());
         assertEquals(1, evento.idSolicitante());
@@ -260,6 +260,11 @@ class SolicitarEntregaServiceTest {
 
         @Override
         public Optional<EquipoRef> buscarEquipoDisponible(Long idEquipo) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<EquipoRef> buscarEquipoDisponibleBloqueando(Long idEquipo) {
             return Optional.empty();
         }
 

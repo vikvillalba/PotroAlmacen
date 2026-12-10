@@ -157,6 +157,11 @@ class EntregarPrestamoServiceTest {
         }
 
         @Override
+        public Optional<EquipoRef> buscarEquipoDisponibleBloqueando(Long idEquipo) {
+            throw new UnsupportedOperationException("Esta prueba no consulta equipos disponibles con bloqueo.");
+        }
+
+        @Override
         public void marcarDisponible(Long idEquipo) {
             throw new UnsupportedOperationException("Esta prueba no libera equipos.");
         }
@@ -199,6 +204,11 @@ class EntregarPrestamoServiceTest {
         @Override
         public List<Prestamo> buscarActivosPorEmpleado(Long empleadoId) {
             return List.of();
+        }
+
+        @Override
+        public boolean existeAsignacionAbiertaPorEquipo(Long idEquipo) {
+            return false;
         }
     }
 }

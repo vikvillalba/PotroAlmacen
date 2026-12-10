@@ -48,6 +48,13 @@ public class InventarioAdapter implements InventarioPort {
     }
 
     @Override
+    public Optional<EquipoRef> buscarEquipoDisponibleBloqueando(Long idEquipo) {
+        return consultarDisponibilidadEquipo
+                .buscarEquipoDisponibleBloqueando(idEquipo)
+                .map(equipo -> new EquipoRef(equipo.idEquipo(), equipo.numeroActivo(), equipo.nombre()));
+    }
+
+    @Override
     public void marcarDisponible(Long idEquipo) {
         cambiarEstadoEquipo.cambiarEstado(
                 new CambiarEstadoEquipoCommand(idEquipo, CambiarEstadoEquipoCommand.Estado.DISPONIBLE));
