@@ -231,6 +231,42 @@ class SolicitarPrestamoServiceTest {
     }
 
     @Test
+    void solicitarConFechaDePrestamoDistintaDeHoySeRechazaYNoGuarda() {
+        for (LocalDate fecha : List.of(HOY.minusDays(1), HOY.plusDays(1))) {
+            SolicitudPrestamoCommand comando = new SolicitudPrestamoCommand(
+                    ID_EMPLEADO,
+                    ID_AUTORIZADOR,
+                    ID_AREA,
+                    fecha,
+                    fecha.plusDays(7),
+                    null,
+                    List.of(new EquipoSolicitado(ID_EQUIPO)));
+
+            assertThrows(PrestamoInvalidoException.class, () -> servicio.solicitar(comando));
+        }
+
+        assertTrue(prestamos.guardados.isEmpty());
+        assertEquals(0, inventario.consultas);
+    }
+
+    @Test
+    void solicitarConPrestamoMayorANoventaDiasSeRechazaYNoGuarda() {
+        SolicitudPrestamoCommand comando = new SolicitudPrestamoCommand(
+                ID_EMPLEADO,
+                ID_AUTORIZADOR,
+                ID_AREA,
+                HOY,
+                HOY.plusDays(91),
+                null,
+                List.of(new EquipoSolicitado(ID_EQUIPO)));
+
+        assertThrows(PrestamoInvalidoException.class, () -> servicio.solicitar(comando));
+
+        assertTrue(prestamos.guardados.isEmpty());
+        assertEquals(0, inventario.consultas);
+    }
+
+    @Test
     void solicitarConAreaInexistenteNoConsultaEquiposNiGuarda() {
         areas.areaExiste = false;
 

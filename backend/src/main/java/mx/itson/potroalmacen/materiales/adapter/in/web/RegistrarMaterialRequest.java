@@ -2,6 +2,7 @@ package mx.itson.potroalmacen.materiales.adapter.in.web;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -26,7 +27,9 @@ record RegistrarMaterialRequest(
         @NotBlank @Size(max = CodigoMaterial.LONGITUD_MAXIMA)
         String codigo,
 
-        @NotBlank @Size(max = Material.NOMBRE_MAXIMO) String nombre,
+        @NotBlank @Size(max = RegistrarMaterialRequest.NOMBRE_MAXIMO_FORMULARIO)
+        String nombre,
+
         @NotNull Categoria categoria,
         @NotNull UnidadMedida unidadMedida,
         @NotNull Presentacion presentacion,
@@ -36,12 +39,28 @@ record RegistrarMaterialRequest(
         @DecimalMin("0.00") @Digits(integer = 8, fraction = 2)
         BigDecimal precioUnitario,
 
-        @NotNull @PositiveOrZero Integer existenciaInicial,
-        @NotNull @PositiveOrZero Integer stockMinimo,
-        @PositiveOrZero Integer stockMaximo,
+        @NotNull @PositiveOrZero @Max(RegistrarMaterialRequest.CANTIDAD_MAXIMA)
+        Integer existenciaInicial,
+
+        @NotNull @PositiveOrZero @Max(RegistrarMaterialRequest.CANTIDAD_MAXIMA)
+        Integer stockMinimo,
+
+        @PositiveOrZero @Max(RegistrarMaterialRequest.CANTIDAD_MAXIMA)
+        Integer stockMaximo,
+
         @Size(max = Material.USO_PRECAUCIONES_MAXIMO) String usoPrecauciones,
-        @NotNull @Positive Integer limiteEntregaPorEmpleado,
-        @NotNull @Positive Integer periodoLimiteDias) {
+
+        @NotNull @Positive @Max(RegistrarMaterialRequest.CANTIDAD_MAXIMA)
+        Integer limiteEntregaPorEmpleado,
+
+        @NotNull @Positive @Max(RegistrarMaterialRequest.PERIODO_MAXIMO_DIAS)
+        Integer periodoLimiteDias) {
+
+    static final int CANTIDAD_MAXIMA = 999_999;
+
+    static final int PERIODO_MAXIMO_DIAS = 90;
+
+    static final int NOMBRE_MAXIMO_FORMULARIO = 100;
 
     RegistrarMaterialCommand aComando() {
         return new RegistrarMaterialCommand(

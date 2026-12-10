@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 import Modal from './Modal.jsx'
 
-const MAX_DIGITOS = 9
+const MAX_DIGITOS = 6
 const esEntero = (texto) => /^\d+$/.test(String(texto).trim())
 const soloDigitos = (texto) => texto.replace(/\D/g, '').slice(0, MAX_DIGITOS).replace(/^0+(?=\d)/, '')
 

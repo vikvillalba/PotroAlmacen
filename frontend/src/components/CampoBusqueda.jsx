@@ -10,6 +10,7 @@ export default function CampoBusqueda({ etiqueta, name = 'buscar', placeholder, 
                     type="search"
                     name={name}
                     placeholder={placeholder}
+                    maxLength={100}
                     value={valor}
                     onChange={(e) => onCambio(e.target.value)}
                 />

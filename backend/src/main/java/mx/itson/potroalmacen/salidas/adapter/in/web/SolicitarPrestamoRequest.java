@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.List;
 import mx.itson.potroalmacen.salidas.application.port.in.SolicitudPrestamoCommand;
@@ -16,7 +17,7 @@ public record SolicitarPrestamoRequest(
         @NotNull @Positive Long areaId,
         @NotNull LocalDate fechaPrestamo,
         @NotNull LocalDate fechaDevolucionProyectada,
-        String observaciones,
+        @Size(max = 500) String observaciones,
         @NotEmpty List<@Valid EquipoSolicitadoRequest> equipos) {
 
     public record EquipoSolicitadoRequest(@NotNull @Positive Long idEquipo) {

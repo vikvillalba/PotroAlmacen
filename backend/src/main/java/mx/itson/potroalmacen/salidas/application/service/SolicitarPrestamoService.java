@@ -27,6 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class SolicitarPrestamoService implements SolicitarPrestamoUseCase {
 
+    public static final int DIAS_PRESTAMO_MAXIMO = 90;
+
     private final PrestamoRepositoryPort prestamos;
     private final InventarioPort inventario;
     private final EmpleadoConsultaPort empleados;
@@ -63,6 +65,7 @@ public class SolicitarPrestamoService implements SolicitarPrestamoUseCase {
     public Prestamo solicitar(SolicitudPrestamoCommand comando) {
         Objects.requireNonNull(comando, "El comando no puede ser nulo");
 
+        validarFechas(comando.fechaPrestamo(), comando.fechaDevolucionProyectada());
         validarEmpleadoActivo(comando.empleadoId());
         validarEmpleadoActivo(comando.autorizoId());
         validarSinPrestamosVencidos(comando.empleadoId());
@@ -95,6 +98,17 @@ public class SolicitarPrestamoService implements SolicitarPrestamoUseCase {
                 equipos);
 
         return prestamos.guardar(solicitud);
+    }
+
+    private void validarFechas(LocalDate fechaPrestamo, LocalDate fechaDevolucionProyectada) {
+        LocalDate hoy = LocalDate.now(reloj);
+        if (fechaPrestamo != null && !fechaPrestamo.equals(hoy)) {
+            throw new PrestamoInvalidoException("La fecha del préstamo debe ser la de hoy (" + hoy + ").");
+        }
+        if (fechaDevolucionProyectada != null
+                && fechaDevolucionProyectada.isAfter(hoy.plusDays(DIAS_PRESTAMO_MAXIMO))) {
+            throw new PrestamoInvalidoException("El préstamo no puede durar más de " + DIAS_PRESTAMO_MAXIMO + " días.");
+        }
     }
 
     /** Rechaza solicitudes si el empleado conserva algún préstamo entregado cuyo plazo ya venció. */
