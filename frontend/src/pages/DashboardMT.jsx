@@ -15,7 +15,7 @@ const BADGE = { 'En préstamo': 'info', 'Con retraso': 'bad', Devuelto: 'ok', 'P
 
 const MODULOS = [
     { title: 'Préstamo de equipo', sub: 'Salida temporal de herramienta', icon: Wrench, to: '/prestamos/nuevo' },
-    { title: 'Devoluciones', sub: 'Recibir equipo prestado', icon: RotateCcw },
+    { title: 'Devoluciones', sub: 'Recibir equipo prestado', icon: RotateCcw, to: '/prestamos/devolucion' },
     { title: 'Entregar material', sub: 'Material de consumo para áreas', icon: Truck, to: '/entregas/nueva' },
     { title: 'Equipos', sub: 'Catálogo de activos', icon: Layers },
 ]
@@ -120,9 +120,9 @@ export default function DashboardMT() {
                             <h2 id="titulo-prestamos">Préstamos de equipo</h2>
                             <small>Movimientos recientes</small>
                         </div>
-                        <button type="button" className="link-more">
+                        <Link to="/prestamos/activos" className="link-more">
                             Ver todos <ArrowRight size={16} aria-hidden="true" />
-                        </button>
+                        </Link>
                     </div>
                     <div className="table-wrap">
                         <table className="table">
@@ -139,7 +139,7 @@ export default function DashboardMT() {
                                     const equipo = equipoDeFila(p)
                                     const estado = estadoVisible(p, ahora)
                                     return (
-                                        <tr key={p.folio}>
+                                        <tr key={p.folio} className={estado === 'Con retraso' ? 'vencido' : undefined}>
                                             <td>
                                                 <strong>{equipo.nombre}</strong>
                                                 <small>{equipo.activo}</small>
