@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
     AlertTriangle, ArrowRight, ChevronRight, Clock, Layers, Plus, RotateCcw, Truck, Wrench,
 } from 'lucide-react'
@@ -8,6 +8,7 @@ import { usePrestamos } from '../hooks/usePrestamos.js'
 import { aFecha, equipoDeFila, estadoVisible, resumenPrestamos } from '../utils/prestamos.js'
 import { fechaLarga } from '../utils/fechas.js'
 
+
 const CAMPUS = 'Campus Nainari'
 const RECIENTES = 5
 
@@ -15,7 +16,7 @@ const BADGE = { 'En préstamo': 'info', 'Con retraso': 'bad', Devuelto: 'ok', 'P
 
 const MODULOS = [
     { title: 'Préstamo de equipo', sub: 'Salida temporal de herramienta', icon: Wrench, to: '/prestamos/nuevo' },
-    { title: 'Devoluciones', sub: 'Recibir equipo prestado', icon: RotateCcw, to: '/prestamos/devolucion' },
+    { title: 'Devoluciones', sub: 'Recibir equipo prestado', icon: RotateCcw, to: '/prestamos' },
     { title: 'Entregar material', sub: 'Material de consumo para áreas', icon: Truck, to: '/entregas/nueva' },
     { title: 'Equipos', sub: 'Catálogo de activos', icon: Layers },
 ]
@@ -26,7 +27,7 @@ const fechaCorta = (iso) =>
 export default function DashboardMT() {
     const [ahora] = useState(() => new Date())
     const { prestamos, cargando, error } = usePrestamos()
-
+    const navigate = useNavigate()
     const resumen = resumenPrestamos(prestamos, ahora)
     const valor = (n) => (cargando || error ? '—' : n)
     const mesAnterior = new Date(ahora.getFullYear(), ahora.getMonth() - 1, 1).toLocaleDateString('es-MX', {
@@ -120,7 +121,7 @@ export default function DashboardMT() {
                             <h2 id="titulo-prestamos">Préstamos de equipo</h2>
                             <small>Movimientos recientes</small>
                         </div>
-                        <Link to="/prestamos/activos" className="link-more">
+                        <Link to="/prestamos" className="link-more">
                             Ver todos <ArrowRight size={16} aria-hidden="true" />
                         </Link>
                     </div>
@@ -138,8 +139,15 @@ export default function DashboardMT() {
                                 {recientes.map((p) => {
                                     const equipo = equipoDeFila(p)
                                     const estado = estadoVisible(p, ahora)
+                                    const abrir = () => navigate(`/prestamos/${p.folio}`)
                                     return (
-                                        <tr key={p.folio} className={estado === 'Con retraso' ? 'vencido' : undefined}>
+                                        <tr
+                                            key={p.folio}
+                                            className={`pick ${estado === 'Con retraso' ? 'vencido' : ''}`}
+                                            tabIndex={0}
+                                            onClick={abrir}
+                                            onKeyDown={(e) => e.key === 'Enter' && abrir()}
+                                        >
                                             <td>
                                                 <strong>{equipo.nombre}</strong>
                                                 <small>{equipo.activo}</small>

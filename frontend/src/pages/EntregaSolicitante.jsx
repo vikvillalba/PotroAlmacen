@@ -6,6 +6,8 @@ import Pasos from '../components/Pasos.jsx'
 import PieAcciones from '../components/PieAcciones.jsx'
 import TablaSolicitantes from '../components/TablaSolicitantes.jsx'
 
+const puedeRecibir = (empleado) => empleado.activo && empleado.idArea != null
+
 export default function EntregaSolicitante() {
     const navigate = useNavigate()
     const [seleccionado, setSeleccionado] = useState(null)
@@ -24,6 +26,7 @@ export default function EntregaSolicitante() {
                 <TablaSolicitantes
                     seleccionado={seleccionado}
                     onSeleccionar={setSeleccionado}
+                    elegible={puedeRecibir}
                     acciones={<button type="button" className="btn primary">Entrega especial</button>}
                 />
 
